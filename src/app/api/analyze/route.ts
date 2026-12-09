@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ImageUnavailableError, analyze } from "@/lib/analyze/pipeline";
 import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
+import { t } from "@/lib/i18n/zh-TW";
 import { LlmUnavailableError } from "@/lib/llm";
 import { clientIp, hashIp, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
 import type { AnalyzeEvent, ErrorCode } from "@/lib/types";
@@ -21,12 +22,12 @@ const bodySchema = z
   .refine((b) => b.text.trim().length > 0 || b.image, { message: "empty" });
 
 const MESSAGES: Record<ErrorCode, string> = {
-  invalid_input: "請貼上訊息文字、網址或截圖（截圖請小於 3MB）。",
-  turnstile_failed: "人機驗證沒有通過，請重新整理頁面再試。",
-  rate_limited: `今天的免費判讀次數（${limits.analyzePerDay} 次）已用完，明天再來；急迫的話請直接撥 165。`,
-  image_unavailable: "讀取截圖的 AI 服務暫時忙碌，請稍後再試，或改為直接貼上訊息文字。",
-  ai_unavailable: "AI 服務暫時忙碌或今日額度已滿，請稍後再試；急迫的話請直接撥 165。",
-  internal: "系統發生錯誤，請稍後再試。",
+  invalid_input: t.server.invalid_input,
+  turnstile_failed: t.server.turnstile_failed,
+  rate_limited: t.server.rate_limited(limits.analyzePerDay),
+  image_unavailable: t.server.image_unavailable,
+  ai_unavailable: t.server.ai_unavailable,
+  internal: t.server.internal,
 };
 
 function recordStats(row: Record<string, unknown>) {

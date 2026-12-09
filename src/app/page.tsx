@@ -1,18 +1,34 @@
+import { Checker } from "@/components/Checker";
 import { t } from "@/lib/i18n/zh-TW";
 
-// 首頁占位：T13 會換成單一輸入格與判讀流程
 export default function Home() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center gap-6 px-6 py-16">
-      <h1 className="text-4xl font-bold text-brand">{t.app.name}</h1>
-      <p className="text-lg leading-relaxed">{t.app.tagline}</p>
-      <p className="rounded-lg bg-brand-soft px-4 py-3 text-muted">
-        {t.home.comingSoon}
-      </p>
-      <footer className="mt-8 text-sm leading-relaxed text-muted">
-        <p>{t.disclaimer.notOfficial}</p>
-        <p>{t.disclaimer.call165}</p>
-      </footer>
+    <main className="mx-auto w-full max-w-2xl flex-1 space-y-10 px-4 py-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-wide text-brand sm:text-4xl">{t.home.title}</h1>
+        <p className="text-lg leading-relaxed text-muted">{t.app.tagline}</p>
+      </div>
+
+      <Checker />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="space-y-2 rounded-2xl bg-white/70 p-5">
+          <h2 className="font-bold text-brand">{t.home.canCheckTitle}</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+            {t.home.canCheck.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+        <section className="space-y-2 rounded-2xl bg-white/70 p-5">
+          <h2 className="font-bold text-brand">{t.home.howTitle}</h2>
+          <ol className="list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+            {t.home.how.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </main>
   );
 }

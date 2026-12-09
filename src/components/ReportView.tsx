@@ -1,0 +1,248 @@
+"use client";
+
+import { useState } from "react";
+import { t } from "@/lib/i18n/zh-TW";
+import type { Report, RiskLevel } from "@/lib/types";
+import { useElder } from "./ElderMode";
+import { HighlightedMessage } from "./HighlightedMessage";
+import { RiskGauge } from "./RiskGauge";
+import { useSpeech } from "./useSpeech";
+
+export const LEVEL_STYLE: Record<RiskLevel, { badge: string; panel: string; icon: string }> = {
+  high: { badge: "bg-[#b42318] text-white", panel: "border-[#f3b8b1] bg-[#fff4f2]", icon: "⚠️" },
+  caution: { badge: "bg-[#93520a] text-white", panel: "border-[#f0d39a] bg-[#fffaeb]", icon: "🔍" },
+  low: { badge: "bg-[#067647] text-white", panel: "border-[#a9dcc0] bg-[#effaf4]", icon: "🛡️" },
+  unknown: { badge: "bg-[#475467] text-white", panel: "border-[#d0d5dd] bg-[#f5f7f9]", icon: "❔" },
+};
+
+function shareUrl(report: Report) {
+  const text = t.report.shareText(report.verdict, t.levels[report.level].label, report.score, report.advice[0] ?? "");
+  return `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+}
+
+function speechText(report: Report, elder: boolean) {
+  const level = t.levels[report.level].label;
+  if (elder) return `${level}。${report.elderSummary}。${report.elderActions.join("。")}。`;
+  return `${level}，${report.score}${t.report.scoreUnit}。${report.verdict}。${t.report.advice}：${report.advice.join("。")}。`;
+}
+
+function ActionButtons({ report, elder }: { report: Report; elder: boolean }) {
+  const { supported, speaking, speak, stop } = useSpeech();
+  const big = elder ? "py-4 text-lg" : "py-3";
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      <a
+        href="tel:165"
+        className={`flex items-center justify-center gap-2 rounded-xl bg-brand px-4 font-semibold text-white shadow-sm transition hover:bg-[#0b2f43] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand ${big}`}
+      >
+        <span aria-hidden>📞</span>
+        {t.report.call165}
+      </a>
+      <a
+        href={shareUrl(report)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`flex items-center justify-center gap-2 rounded-xl bg-[#06c755] px-4 font-semibold text-white shadow-sm transition hover:bg-[#05a548] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#06c755] ${big}`}
+      >
+        <span aria-hidden>💬</span>
+        {t.report.share}
+      </a>
+      {supported && (
+        <button
+          type="button"
+          onClick={() => (speaking ? stop() : speak(speechText(report, elder)))}
+          aria-pressed={speaking}
+          className={`flex items-center justify-center gap-2 rounded-xl border-2 border-brand bg-white px-4 font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand ${big}`}
+        >
+          <span aria-hidden>{speaking ? "⏹️" : "🔊"}</span>
+          {speaking ? t.report.stopSpeak : t.report.speak}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <h3 className="text-lg font-bold text-brand">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ElderReport({ report, onFull }: { report: Report; onFull: () => void }) {
+  const style = LEVEL_STYLE[report.level];
+  return (
+    <div className="space-y-6">
+      <div className={`space-y-4 rounded-2xl border-2 p-6 text-center ${style.panel}`}>
+        <p className={`inline-block rounded-full px-6 py-2 text-3xl font-bold ${style.badge}`}>
+          <span aria-hidden className="mr-2">{style.icon}</span>
+          {t.levels[report.level].label}
+        </p>
+        <p className="text-2xl font-bold leading-snug">{report.elderSummary || report.verdict}</p>
+      </div>
+      {report.elderActions.length > 0 && (
+        <section className="space-y-3">
+          <h3 className="text-2xl font-bold text-brand">{t.report.elderActions}</h3>
+          <ol className="space-y-3">
+            {report.elderActions.map((a, i) => (
+              <li key={i} className="flex items-center gap-4 rounded-xl border-2 border-brand/20 bg-white p-4 text-xl font-semibold">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-lg text-white">{i + 1}</span>
+                {a}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <ActionButtons report={report} elder />
+      <button type="button" onClick={onFull} className="w-full rounded-xl py-3 text-lg font-semibold text-brand underline underline-offset-4">
+        {t.report.fullReport}
+      </button>
+    </div>
+  );
+}
+
+function FullReport({ report }: { report: Report }) {
+  const style = LEVEL_STYLE[report.level];
+  const [showMessage, setShowMessage] = useState(true);
+  const levelText = t.levels[report.level];
+  return (
+    <div className="space-y-8">
+      <div className={`grid items-center gap-4 rounded-2xl border p-5 sm:grid-cols-[220px_1fr] ${style.panel}`}>
+        <div className="flex flex-col items-center">
+          <RiskGauge score={report.score} level={report.level} label={`${t.report.score} ${report.score}`} />
+          {report.level !== "unknown" && (
+            <p className="-mt-2 text-sm text-muted">
+              {t.report.score} <span className="text-2xl font-bold text-foreground">{report.score}</span> {t.report.scoreUnit}
+            </p>
+          )}
+        </div>
+        <div className="space-y-2">
+          <p className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xl font-bold ${style.badge}`}>
+            <span aria-hidden>{style.icon}</span>
+            {levelText.label}
+          </p>
+          <p className="text-sm text-muted">{levelText.hint}</p>
+          <p className="text-xl font-bold leading-snug">{report.verdict}</p>
+          <p className="text-sm">
+            <span className="text-muted">{t.report.type}：</span>
+            <span className="font-semibold">{report.scamType}</span>
+            {report.provider === "gemini" && <span className="ml-2 text-muted">{t.report.provider.gemini}</span>}
+          </p>
+        </div>
+      </div>
+
+      <ActionButtons report={report} elder={false} />
+
+      {report.reasons.length > 0 && (
+        <Section title={t.report.reasons}>
+          <ul className="space-y-3">
+            {report.reasons.map((r, i) => (
+              <li key={i} className="rounded-xl border border-brand/10 bg-white p-4">
+                <p className="font-medium">{r.text}</p>
+                {r.quote && (
+                  <blockquote className="mt-2 border-l-4 border-[#d0473b] pl-3 text-sm text-[#7a1d13]">「{r.quote}」</blockquote>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {report.advice.length > 0 && (
+        <Section title={t.report.advice}>
+          <ol className="list-decimal space-y-2 rounded-xl border border-brand/10 bg-white p-4 pl-9">
+            {report.advice.map((a, i) => (
+              <li key={i} className="pl-1 leading-relaxed">{a}</li>
+            ))}
+          </ol>
+        </Section>
+      )}
+
+      {report.urlChecks.length > 0 && (
+        <Section title={t.report.urls}>
+          <ul className="space-y-3">
+            {report.urlChecks.map((u) => (
+              <li key={u.url} className="space-y-1 rounded-xl border border-brand/10 bg-white p-4">
+                {/* 只顯示網域文字，不做成可點的連結，避免誤點 */}
+                <p className="break-all font-mono text-sm">{u.host}</p>
+                <p className={`text-sm font-semibold ${u.blacklisted ? "text-[#b42318]" : "text-[#067647]"}`}>
+                  {u.blacklisted ? `⛔ ${t.report.urlBlacklisted}` : `✓ ${t.report.urlClean}`}
+                </p>
+                {u.flags.length > 0 && (
+                  <ul className="flex flex-wrap gap-2 pt-1">
+                    {u.flags.map((f) => (
+                      <li key={f} className="rounded-full bg-[#fff1e6] px-3 py-1 text-xs font-medium text-[#93520a]">
+                        {t.report.flags[f]}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {u.domainAgeDays !== undefined && <p className="text-xs text-muted">{t.report.domainAge(u.domainAgeDays)}</p>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {report.message && (
+        <Section title={t.report.message}>
+          <button
+            type="button"
+            onClick={() => setShowMessage((v) => !v)}
+            aria-expanded={showMessage}
+            className="text-sm font-semibold text-brand underline underline-offset-4"
+          >
+            {showMessage ? t.report.hideMessage : t.report.showMessage}
+          </button>
+          {showMessage && <HighlightedMessage message={report.message} quotes={report.quotes} />}
+        </Section>
+      )}
+
+      {report.similarCases.length > 0 && (
+        <Section title={t.report.cases}>
+          <ul className="space-y-2">
+            {report.similarCases.map((c) => (
+              <li key={c.title} className="flex items-start justify-between gap-3 rounded-xl border border-brand/10 bg-white p-3 text-sm">
+                <span>
+                  <span className="font-medium">{c.title}</span>
+                  <span className="block text-xs text-muted">{c.source}</span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{t.report.similarity(Math.round(c.similarity * 100))}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {report.adjustments.length > 0 && (
+        <Section title={t.report.adjustments}>
+          <ul className="list-disc space-y-1 pl-6 text-sm text-muted">
+            {report.adjustments.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <p className="rounded-xl bg-brand-soft p-4 text-sm leading-relaxed text-brand">{t.report.feedbackNote}</p>
+    </div>
+  );
+}
+
+export function ReportView({ report }: { report: Report }) {
+  const { elder } = useElder();
+  const [forceFull, setForceFull] = useState(false);
+  if (elder && !forceFull) return <ElderReport report={report} onFull={() => setForceFull(true)} />;
+  return (
+    <div className="space-y-4">
+      {elder && (
+        <button type="button" onClick={() => setForceFull(false)} className="text-lg font-semibold text-brand underline underline-offset-4">
+          ← {t.report.simpleReport}
+        </button>
+      )}
+      <FullReport report={report} />
+    </div>
+  );
+}

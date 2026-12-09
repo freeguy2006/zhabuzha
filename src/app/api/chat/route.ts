@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CHAT_SYSTEM } from "@/lib/analyze/prompts";
 import { limits } from "@/lib/config";
+import { t } from "@/lib/i18n/zh-TW";
 import { callText, LlmUnavailableError } from "@/lib/llm";
 import { clientIp, hashIp, takeRateLimit } from "@/lib/security/guard";
 
@@ -23,16 +24,16 @@ const bodySchema = z.object({
 
 export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "格式不正確" }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: t.server.chatBadRequest }, { status: 400 });
   const { context, history, question } = parsed.data;
 
   const asked = history.filter((m) => m.role === "user").length;
   if (asked >= limits.chatPerReport) {
-    return Response.json({ error: `每份報告最多追問 ${limits.chatPerReport} 題。` }, { status: 429 });
+    return Response.json({ error: t.server.chatPerReport(limits.chatPerReport) }, { status: 429 });
   }
   const rl = await takeRateLimit("chat", hashIp(clientIp(request.headers)), limits.chatPerDay);
   if (!rl.allowed) {
-    return Response.json({ error: "今天的追問次數已用完，明天再來；急迫的話請直接撥 165。" }, { status: 429 });
+    return Response.json({ error: t.server.chatDaily }, { status: 429 });
   }
 
   const contextText = `【判讀報告】等級：${context.level}；類型：${context.scamType}；結論：${context.verdict}
@@ -52,9 +53,9 @@ ${context.message}
     return Response.json({ answer: text.trim(), remaining: limits.chatPerReport - asked - 1 });
   } catch (e) {
     if (e instanceof LlmUnavailableError) {
-      return Response.json({ error: "AI 服務暫時忙碌，請稍後再試。" }, { status: 503 });
+      return Response.json({ error: t.server.chatBusy }, { status: 503 });
     }
     console.error("chat failed:", e instanceof Error ? e.name : "unknown");
-    return Response.json({ error: "系統發生錯誤，請稍後再試。" }, { status: 500 });
+    return Response.json({ error: t.server.internal }, { status: 500 });
   }
 }

@@ -25,6 +25,12 @@ describe("extractUrls", () => {
     expect(extractUrls("請看 photo.jpg 與 report.pdf")).toHaveLength(0);
   });
 
+  it("不把社群帳號名稱當網址，有協定才接受少見後綴", () => {
+    expect(extractUrls("giovanma.machadop9 9小時\njohn.doe 留言")).toHaveLength(0);
+    expect(extractUrls("點 https://promo.machadop/x").map((u) => u.host)).toEqual(["promo.machadop"]);
+    expect(extractUrls("官網 apple.com.tw 與 gift-free.shop").map((u) => u.host)).toEqual(["apple.com.tw", "gift-free.shop"]);
+  });
+
   it("IP 網址", () => {
     const [u] = extractUrls("登入 http://203.0.113.5/login");
     expect(u.isIp).toBe(true);

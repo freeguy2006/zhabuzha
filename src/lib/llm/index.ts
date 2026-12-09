@@ -124,8 +124,8 @@ export async function callText(system: string, messages: { role: "user" | "assis
       model: models.judge,
       messages: [{ role: "system", content: system }, ...messages],
       reasoning_effort: "low",
-      temperature: 0.4,
-      max_completion_tokens: 900,
+      temperature: 0.3,
+      max_completion_tokens: 700,
     });
     return { text, provider: "groq" as Provider };
   } catch (e) {

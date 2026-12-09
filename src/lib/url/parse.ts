@@ -9,11 +9,27 @@ const MULTI_PART_SUFFIXES = new Set([
 
 // 抓 http(s)://... 或「看起來像網域」的字串（含路徑），允許中文前後文
 const URL_RE =
-  /\b(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})(?::\d{2,5})?(?:\/[^\s<>"'，。、；！？）)\]]*)?/gi;
+  /\b(?:https?:\/\/)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})(?![a-z0-9-])(?::\d{2,5})?(?:\/[^\s<>"'，。、；！？）)\]]*)?/gi;
 const IP_URL_RE = /\bhttps?:\/\/(?:\d{1,3}\.){3}\d{1,3}(?::\d{2,5})?(?:\/[^\s<>"'，。]*)?/gi;
 
 // 檔名、版本號這類不是網址的常見誤判
 const NOT_TLD = new Set(["jpg", "jpeg", "png", "gif", "pdf", "doc", "docx", "txt", "mp4", "exe", "apk", "zip"]);
+
+// 沒寫 http(s):// 的「裸網域」只認常見後綴（兩碼國碼一律接受），避免把 user.name 這類帳號名稱當網址
+const KNOWN_TLDS = new Set([
+  "com", "net", "org", "edu", "gov", "mil", "int", "info", "biz", "name", "pro", "mobi", "asia", "tel",
+  "travel", "jobs", "app", "dev", "page", "cloud", "tech", "site", "online", "store", "shop", "top",
+  "xyz", "icu", "vip", "buzz", "cyou", "sbs", "cfd", "click", "lol", "fun", "live", "work", "rest",
+  "bond", "monster", "today", "win", "club", "link", "space", "website", "world", "life", "news",
+  "blog", "email", "group", "team", "network", "digital", "agency", "services", "support", "center",
+  "company", "global", "media", "one", "plus", "money", "finance", "bank", "loan", "loans", "credit",
+  "cash", "fit", "art", "design", "games", "game", "bet", "casino", "poker", "wang", "ltd", "ink", "run",
+  "tools", "zone", "ren", "mom", "men", "date", "party", "review", "stream", "download", "racing",
+  "science", "trade", "webcam", "kim", "vin", "best", "beauty", "hair", "skin", "makeup", "quest",
+  "autos", "boats", "homes", "motorcycles", "yachts", "help", "host", "press", "social", "chat",
+  "market", "markets", "exchange", "trading", "investments", "capital", "fund", "gold", "gift",
+  "gifts", "deals", "sale", "express", "delivery", "parts", "post", "school", "studio", "video",
+]);
 
 export interface ParsedUrl {
   url: string;
@@ -58,6 +74,8 @@ export function extractUrls(text: string, max = 10): ParsedUrl[] {
     const tld = host.split(".").pop() ?? "";
     if (!isIp && NOT_TLD.has(tld)) continue;
     if (!isIp && /^\d+$/.test(tld)) continue;
+    const hasScheme = /^https?:\/\//i.test(cleaned);
+    if (!isIp && !hasScheme && !(tld.length === 2 || tld.startsWith("xn--") || KNOWN_TLDS.has(tld))) continue;
     const key = host;
     if (!found.has(key)) {
       found.set(key, { url: cleaned, host, registrable: isIp ? host : registrableDomain(host), isIp });
