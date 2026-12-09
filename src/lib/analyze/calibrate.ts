@@ -72,6 +72,7 @@ const CONTRADICTS_OFFICIAL = /非官方|冒用|假冒|偽裝|偽冒|仿冒|假�
 // 自稱換了新號碼／新 LINE：「猜猜我是誰」詐騙常見的第一步（還沒開口借錢），至少「要小心」
 const NEW_CONTACT = /我.{0,8}?(換了?|改了?|新的?)(手機)?(號碼|門號|手機|電話|LINE|Line|line|賴)/;
 const NEW_CONTACT_FLOOR = 45;
+const COMMUNITY_FLOOR = 50;
 
 export function calibrate(
   raw: JudgeOutput,
@@ -145,6 +146,17 @@ export function calibrate(
     adjustments.push(`號碼 ${premium.map((p) => p.display).join("、")} 是高付費語音電話，回撥會被收取高額費用`);
   }
 
+  // Cofacts 社群回報：號碼出現在查核為「含有不實訊息」的回報中。不實的可能是訊息本身（例如假的「這支電話別接」警告），
+  // 不一定是號碼有問題，所以只拉到「要小心」，並請使用者點連結看查核內容
+  const reported = phones.filter((p) => p.flags.includes("community_reported"));
+  if (reported.length > 0) {
+    unknown = false;
+    if (score < COMMUNITY_FLOOR) score = COMMUNITY_FLOOR;
+    adjustments.push(
+      `號碼 ${reported.map((p) => `${p.display}（${p.reports?.count ?? 1} 則）`).join("、")} 出現在 Cofacts 社群查核為「含有不實訊息」的回報中`,
+    );
+  }
+
   const newContact = NEW_CONTACT.exec(ctx.message);
   const newContactRaised = newContact !== null && score < NEW_CONTACT_FLOOR;
   if (newContactRaised) {
@@ -161,7 +173,7 @@ export function calibrate(
       (u) => u.officialBrand && !u.blacklisted && !u.flags.includes("impersonation") && !u.flags.includes("new_domain"),
     );
   const riskyAction = (ctx.actions ?? []).some((a) => RISKY_ACTIONS.has(a)) || RISKY_TEXT.test(ctx.message);
-  const phoneRisk = spoofed.length > 0 || premium.length > 0;
+  const phoneRisk = spoofed.length > 0 || premium.length > 0 || reported.length > 0;
   const officialCap = allOfficial && !riskyAction && !newContact && !phoneRisk && !unknown && score > OFFICIAL_CAP;
   const hosts = ctx.urlChecks.map((u) => u.host).join("、");
   const brands = [...new Set(ctx.urlChecks.map((u) => u.officialBrand))].join("、");

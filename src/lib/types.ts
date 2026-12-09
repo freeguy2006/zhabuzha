@@ -17,12 +17,18 @@ export interface UrlCheck {
 
 export type BlacklistSource = "165" | "moda";
 
-// 電話查證（只做規則判斷，不連線查詢）
+// 電話查證（規則判斷＋比對本站的社群回報號碼表，不連線查詢第三方）
 export interface PhoneCheck {
   display: string; // 訊息中的原樣寫法
   digits: string; // 國內號碼為 0 開頭數字；國外號碼為 + 加數字
   kind: PhoneKind;
   flags: PhoneFlag[];
+  reports?: PhoneReports; // 有 community_reported 標記時才有
+}
+// Cofacts 開放資料彙整：號碼出現在幾則被查核為「含有不實訊息」的回報
+export interface PhoneReports {
+  count: number;
+  articleIds: string[]; // Cofacts 文章編號（最多 3 則），連到 cofacts.tw/article/<id>
 }
 export type PhoneKind = "mobile" | "landline" | "toll_free" | "premium" | "foreign" | "special";
 export type PhoneFlag =
@@ -30,7 +36,8 @@ export type PhoneFlag =
   | "intl_landline" // +886 加市話：偽裝成國內市話的境外號碼
   | "foreign_country" // 國外號碼
   | "premium_rate" // 0204／0208／0209 高付費語音
-  | "spoof_hotline"; // +165、+110 冒用
+  | "spoof_hotline" // +165、+110 冒用
+  | "community_reported"; // 出現在 Cofacts 查核為不實的回報中（不實的可能是訊息本身）
 
 export type UrlFlag =
   | "impersonation" // 網址含官方字眼但不是官方網域

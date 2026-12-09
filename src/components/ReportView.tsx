@@ -226,10 +226,41 @@ function FullReport({ report }: { report: Report }) {
                       ))}
                     </ul>
                   )}
+                  {p.reports && (
+                    <div className="mt-2 space-y-2 rounded-lg bg-brand-soft/60 p-3 text-sm leading-relaxed">
+                      <p>{t.report.phoneReports(p.reports.count)}</p>
+                      {/* 每則查核附出處連結（CC BY-SA 4.0 要求）；由使用者自己點開 cofacts.tw，本站不代為連線 */}
+                      <ul className="flex flex-wrap gap-2">
+                        {p.reports.articleIds.map((id, i) => (
+                          <li key={id}>
+                            <a
+                              href={`https://cofacts.tw/article/${encodeURIComponent(id)}`}
+                              target="_blank"
+                              rel="noopener noreferrer nofollow"
+                              referrerPolicy="no-referrer"
+                              className="inline-block rounded-lg border border-brand/20 bg-white px-3 py-1 font-semibold text-brand hover:bg-brand-soft"
+                            >
+                              {t.report.phoneReportLink(i + 1)} ↗
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </li>
               );
             })}
           </ul>
+          {report.phoneChecks.some((p) => p.reports) && (
+            <p className="pt-2 text-xs leading-relaxed text-muted">
+              {t.report.cofactsAttribution}{" "}
+              <a className="underline underline-offset-2" href="https://line.me/ti/p/@cofacts" target="_blank" rel="noopener noreferrer">
+                https://line.me/ti/p/@cofacts
+              </a>
+              <br />
+              {t.report.cofactsNotEndorsed}
+            </p>
+          )}
           <p className="pt-2 text-xs text-muted">{t.report.phoneNote}</p>
         </Section>
       )}

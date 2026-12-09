@@ -11,6 +11,7 @@ import {
 } from "@/lib/llm";
 import { maskPII } from "@/lib/privacy/pii";
 import { extractPhones, isPhoneOnly } from "@/lib/phone/parse";
+import { attachPhoneReports } from "@/lib/phone/reports";
 import type { AnalyzeStep, PhoneCheck, Report, SimilarCase } from "@/lib/types";
 import { checkUrls } from "@/lib/url/check";
 import { calibrate } from "./calibrate";
@@ -58,7 +59,10 @@ function phoneOnlyJudge(phones: PhoneCheck[]): JudgeOutput {
     score: 50,
     scam_type: "無法判斷",
     verdict: "只有電話號碼，無法判斷是不是詐騙",
-    reasons: phones.map((p) => ({ text: `${p.display} 是${KIND[p.kind]}。`, quote: "" })),
+    reasons: phones.map((p) => ({
+      text: `${p.display} 是${KIND[p.kind]}${p.reports ? `，曾出現在 ${p.reports.count} 則 Cofacts 社群查核為「含有不實訊息」的回報中` : ""}。`,
+      quote: "",
+    })),
     advice: [
       "把對方傳來的完整訊息或截圖貼上來，判讀會準確很多",
       "可以點下方連結，看看其他人對這個號碼的回報（第三方網站，僅供參考）",
@@ -152,9 +156,10 @@ export async function analyze(
     }
   }
   message = message.slice(0, limits.textMaxChars * 2);
-  const phoneChecks = extractPhones(message);
+  const found = extractPhones(message);
 
-  if (!input.imageDataUrl && isPhoneOnly(message, phoneChecks)) {
+  if (!input.imageDataUrl && isPhoneOnly(message, found)) {
+    const phoneChecks = await attachPhoneReports(found);
     const cal = calibrate(phoneOnlyJudge(phoneChecks), { message, urlChecks: [], phoneChecks });
     return {
       inputKind: "phone",
@@ -162,9 +167,10 @@ export async function analyze(
     };
   }
 
-  // 2. 網址查證（與特徵抽取並行）
+  // 2. 網址查證、社群回報號碼比對（與特徵抽取並行）
   onStep("urls");
   const urlChecksPromise = checkUrls(message);
+  const phoneChecksPromise = attachPhoneReports(found);
 
   // 3. 特徵抽取
   onStep("extract");
@@ -175,6 +181,7 @@ export async function analyze(
   );
   const features = featuresRes.data;
   const urlChecks = await urlChecksPromise;
+  const phoneChecks = await phoneChecksPromise;
 
   // 4. RAG：相近案例
   onStep("cases");

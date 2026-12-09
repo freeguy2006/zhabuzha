@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Cofacts 開放資料原始檔（CC BY-SA 4.0，可能含個資；只在本機匯入用，不進 git）
+/data/cofacts/

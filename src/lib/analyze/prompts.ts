@@ -68,7 +68,7 @@ ${JSON.stringify(input.features)}
 【網址查證結果】（blacklisted=在政府涉詐網站清單（165 或數位發展部）；officialBrand=已核對屬於該品牌或機關的官方網域；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=第三方縮網址、new_domain=註冊不到 30 天）
 ${JSON.stringify(input.urlChecks)}
 
-【電話查證結果】（號碼已遮蔽，只列類型；kind：mobile=手機、landline=市話、toll_free=0800／0809 免付費、premium=0204／0208／0209 高付費語音、foreign=國外號碼；flags：intl_display=以 +886 國際格式顯示（若是來電代表從境外撥入；簡訊寄件人顯示 +886 9 開頭則很常見）、intl_landline=+886 加市話（境外偽裝成國內市話）、spoof_hotline=+165／+110 冒用）
+【電話查證結果】（號碼已遮蔽，只列類型；kind：mobile=手機、landline=市話、toll_free=0800／0809 免付費、premium=0204／0208／0209 高付費語音、foreign=國外號碼；flags：intl_display=以 +886 國際格式顯示（若是來電代表從境外撥入；簡訊寄件人顯示 +886 9 開頭則很常見）、intl_landline=+886 加市話（境外偽裝成國內市話）、spoof_hotline=+165／+110 冒用、community_reported=曾出現在 Cofacts 社群查核為「含有不實訊息」的回報中（不實的可能是訊息本身，不一定是號碼有問題，只能當作輔助線索））
 ${JSON.stringify(input.phoneChecks)}
 
 【相近的 165 案例與手法說明】

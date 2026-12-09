@@ -214,6 +214,25 @@ describe("calibrate", () => {
       });
       expect(r.score).toBe(80);
     });
+
+    const reported = phone({ flags: ["community_reported"], reports: { count: 3, articleIds: ["a1", "a2", "a3"] } });
+
+    it("Cofacts 社群回報過的號碼：至少 50 分要小心，並寫出則數", () => {
+      const r = calibrate({ ...base, score: 10 }, { message: "加我聊聊 0912345678", urlChecks: [], phoneChecks: [reported] });
+      expect(r.score).toBe(50);
+      expect(r.level).toBe("caution");
+      expect(r.adjustments.join("")).toContain("0912345678（3 則）");
+    });
+
+    it("只輸入社群回報過的號碼：從「無法判斷」變成要小心", () => {
+      const r = calibrate({ ...base, level: "unknown", score: 50 }, { message: "0912345678", urlChecks: [], phoneChecks: [reported] });
+      expect(r.level).toBe("caution");
+    });
+
+    it("社群回報只當下限，不會調降 AI 給的高分", () => {
+      const r = calibrate({ ...base, level: "high", score: 90 }, { message: "保證獲利 0912345678", urlChecks: [], phoneChecks: [reported] });
+      expect(r.score).toBe(90);
+    });
   });
 
   describe("自稱換了新號碼", () => {

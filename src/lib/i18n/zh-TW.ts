@@ -106,10 +106,16 @@ export const zhTW = {
       foreign_country: "國外號碼：不認識的不要回撥，可能產生高額國際話費",
       premium_rate: "高付費語音：回撥會被收取高額費用",
       spoof_hotline: "冒用 165／110：這兩個專線不會用「+」開頭的號碼聯絡你",
+      community_reported: "Cofacts 社群回報過",
     },
+    phoneReports: (n: number) =>
+      `這個號碼出現在 ${n} 則被 Cofacts 社群查核為「含有不實訊息」的回報中。不實的可能是訊息內容，不一定是號碼本身，請點下面的查核看看。`,
+    phoneReportLink: (i: number) => `Cofacts 查核 ${i}`,
+    cofactsAttribution: "本編輯資料取自「Cofacts 真的假的」訊息回報機器人與查證協作社群，採 CC BY-SA 4.0 授權提供。若欲補充資訊請訪問 Cofacts LINE bot",
+    cofactsNotEndorsed: "本站與 Cofacts 沒有合作關係，Cofacts 不為本站的判讀背書。",
     phoneLookup: "看網友回報",
     phoneNote:
-      "目前沒有公開的官方詐騙電話名單可以比對。「看網友回報」會開啟民眾回報的第三方網站（查號碼），內容僅供參考，並會把這個號碼帶到該網站；有疑慮請撥 165 查證。",
+      "政府沒有公開詐騙電話名單；本站比對的是 Cofacts 社群開放資料彙整的號碼表，查不到不代表號碼安全。「看網友回報」會開啟民眾回報的第三方網站（查號碼），內容僅供參考，並會把這個號碼帶到該網站；有疑慮請撥 165 查證。",
     cases: "相近的手法與案例",
     similarity: (p: number) => `相似度 ${p}%`,
     adjustments: "系統規則調整",
