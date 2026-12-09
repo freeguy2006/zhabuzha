@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 import { CHAT_SYSTEM } from "@/lib/analyze/prompts";
 import { limits } from "@/lib/config";
@@ -55,7 +56,9 @@ ${context.message}
     if (e instanceof LlmUnavailableError) {
       return Response.json({ error: t.server.chatBusy }, { status: 503 });
     }
-    console.error("chat failed:", e instanceof Error ? e.name : "unknown");
+    const name = e instanceof Error ? e.name : "unknown";
+    console.error("chat failed:", name);
+    Sentry.captureException(new Error(`chat failed: ${name}`));
     return Response.json({ error: t.server.internal }, { status: 500 });
   }
 }

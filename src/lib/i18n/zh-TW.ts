@@ -116,6 +116,8 @@ export const zhTW = {
     network: "連線失敗，請檢查網路後再試。",
     retry: "再試一次",
     verifyTimeout: "人機驗證逾時，請重新整理頁面再試。",
+    crashTitle: "頁面發生錯誤",
+    crashBody: "很抱歉，系統出了點問題，請重新整理再試。急迫的話請直接撥 165 反詐騙諮詢專線。",
   },
   // 伺服器回給前端的錯誤訊息（API route 使用）
   server: {

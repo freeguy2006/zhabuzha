@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
 import { z } from "zod";
 import { ImageUnavailableError, analyze } from "@/lib/analyze/pipeline";
@@ -87,7 +88,9 @@ export async function POST(request: Request) {
         else {
           // 不記錄訊息內容，只記錯誤類型
           const status = e instanceof Error ? (e.message.match(/^(Groq|Gemini) HTTP \d+/)?.[0] ?? "") : "";
-          console.error("analyze failed:", e instanceof Error ? e.name : "unknown", status);
+          const name = e instanceof Error ? e.name : "unknown";
+          console.error("analyze failed:", name, status);
+          Sentry.captureException(new Error(`analyze failed: ${name} ${status}`.trim()));
           fail("internal");
         }
       } finally {
