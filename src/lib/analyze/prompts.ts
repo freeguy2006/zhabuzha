@@ -27,6 +27,7 @@ export function judgePrompt(input: {
   message: string;
   features: unknown;
   urlChecks: unknown;
+  phoneChecks: unknown;
   cases: { title: string; content: string }[];
 }) {
   const cases =
@@ -55,6 +56,7 @@ ${INJECTION_GUARD}
 容易判錯的情況：
 - 收到驗證碼、刷卡、出貨通知本身是正常的。「請勿將驗證碼告知任何人」是銀行的標準提醒，不是詐騙跡象。只有要求你把驗證碼告訴別人、回傳或輸入到連結裡，才算詐騙。
 - 只請你撥客服專線或親洽分行，沒有連結、沒有要求轉帳、操作 ATM 或提供資料：系統無法核對電話是不是官方的，判 caution（40～60），建議自行從卡片背面或官網查電話回撥，不要直接撥訊息裡的號碼。除非另有威脅、限時、手機號碼或要加 LINE，否則不要判 high。
+- 自稱銀行、政府機關或公司客服，卻留手機號碼或國外號碼要你回撥：官方很少這樣做，至少 caution。
 - 自稱家人朋友換了新號碼或新 LINE、要你存起來：就算還沒提到錢，也是「猜猜我是誰」詐騙的第一步，至少 caution，建議用原本的號碼打回去確認。`,
     user: `<message>
 ${input.message}
@@ -65,6 +67,9 @@ ${JSON.stringify(input.features)}
 
 【網址查證結果】（blacklisted=在政府涉詐網站清單（165 或數位發展部）；officialBrand=已核對屬於該品牌或機關的官方網域；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=第三方縮網址、new_domain=註冊不到 30 天）
 ${JSON.stringify(input.urlChecks)}
+
+【電話查證結果】（號碼已遮蔽，只列類型；kind：mobile=手機、landline=市話、toll_free=0800／0809 免付費、premium=0204／0208／0209 高付費語音、foreign=國外號碼；flags：intl_display=以 +886 國際格式顯示（若是來電代表從境外撥入；簡訊寄件人顯示 +886 9 開頭則很常見）、intl_landline=+886 加市話（境外偽裝成國內市話）、spoof_hotline=+165／+110 冒用）
+${JSON.stringify(input.phoneChecks)}
 
 【相近的 165 案例與手法說明】
 ${cases}`,

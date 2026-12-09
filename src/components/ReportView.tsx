@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { t } from "@/lib/i18n/zh-TW";
+import { phoneLookupUrl } from "@/lib/phone/lookup";
 import type { Report, RiskLevel } from "@/lib/types";
 import { useElder } from "./ElderMode";
 import { HighlightedMessage } from "./HighlightedMessage";
@@ -190,6 +191,46 @@ function FullReport({ report }: { report: Report }) {
               </li>
             ))}
           </ul>
+        </Section>
+      )}
+
+      {report.phoneChecks.length > 0 && (
+        <Section title={t.report.phones}>
+          <ul className="space-y-3">
+            {report.phoneChecks.map((p) => {
+              const lookup = phoneLookupUrl(p.digits);
+              return (
+                <li key={p.digits} className="space-y-1 rounded-xl border border-brand/10 bg-white p-4">
+                  {/* 只顯示號碼文字，不做成可撥打的連結，避免誤撥 */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-sm">{p.display}</p>
+                    {lookup && (
+                      <a
+                        href={lookup}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        referrerPolicy="no-referrer"
+                        className="rounded-lg border border-brand/20 px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-soft"
+                      >
+                        {t.report.phoneLookup} ↗
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted">{t.report.phoneKind[p.kind]}</p>
+                  {p.flags.length > 0 && (
+                    <ul className="flex flex-wrap gap-2 pt-1">
+                      {p.flags.map((f) => (
+                        <li key={f} className="rounded-full bg-[#fff1e6] px-3 py-1 text-xs font-medium text-[#93520a]">
+                          {t.report.phoneFlags[f]}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="pt-2 text-xs text-muted">{t.report.phoneNote}</p>
         </Section>
       )}
 

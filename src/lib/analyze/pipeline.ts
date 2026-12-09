@@ -10,7 +10,8 @@ import {
   type Provider,
 } from "@/lib/llm";
 import { maskPII } from "@/lib/privacy/pii";
-import type { AnalyzeStep, Report, SimilarCase } from "@/lib/types";
+import { extractPhones, isPhoneOnly } from "@/lib/phone/parse";
+import type { AnalyzeStep, PhoneCheck, Report, SimilarCase } from "@/lib/types";
 import { checkUrls } from "@/lib/url/check";
 import { calibrate } from "./calibrate";
 import { extractPrompt, judgePrompt, OCR_SYSTEM } from "./prompts";
@@ -41,6 +42,32 @@ const UNKNOWN_JUDGE: JudgeOutput = {
   elder_summary: "這次看不出來，請再試一次",
   elder_actions: ["等一下再試", "先不要點連結", "不確定就打165"],
 };
+
+// 只輸入電話號碼時不呼叫 AI（沒有內容可判讀），只回報電話查證結果；+165 這類冒用由規則校正提高等級
+function phoneOnlyJudge(phones: PhoneCheck[]): JudgeOutput {
+  const KIND: Record<PhoneCheck["kind"], string> = {
+    mobile: "手機號碼",
+    landline: "市內電話",
+    toll_free: "免付費電話",
+    premium: "高付費語音電話",
+    foreign: "國外號碼",
+    special: "特殊號碼",
+  };
+  return {
+    level: "unknown",
+    score: 50,
+    scam_type: "無法判斷",
+    verdict: "只有電話號碼，無法判斷是不是詐騙",
+    reasons: phones.map((p) => ({ text: `${p.display} 是${KIND[p.kind]}。`, quote: "" })),
+    advice: [
+      "把對方傳來的完整訊息或截圖貼上來，判讀會準確很多",
+      "可以點下方連結，看看其他人對這個號碼的回報（第三方網站，僅供參考）",
+      "不認識的號碼不要回撥，尤其是「+」開頭的國際號碼",
+    ],
+    elder_summary: "只有號碼，看不出來",
+    elder_actions: ["貼完整訊息再查", "不要回撥陌生號碼", "不確定就打165"],
+  };
+}
 
 async function orFallback<T>(p: Promise<{ data: T; provider: Provider }>, fallback: T) {
   try {
@@ -106,7 +133,7 @@ async function similarCases(f: Features) {
 export async function analyze(
   input: AnalyzeInput,
   onStep: (step: AnalyzeStep) => void,
-): Promise<{ report: Report; inputKind: "text" | "image" | "url" | "mixed" }> {
+): Promise<{ report: Report; inputKind: "text" | "image" | "url" | "mixed" | "phone" }> {
   // 1. 讀截圖（Gemini；截圖無法遮蔽個資，介面上已提醒使用者先裁掉）
   let message = input.text.trim();
   if (input.imageDataUrl) {
@@ -125,6 +152,15 @@ export async function analyze(
     }
   }
   message = message.slice(0, limits.textMaxChars * 2);
+  const phoneChecks = extractPhones(message);
+
+  if (!input.imageDataUrl && isPhoneOnly(message, phoneChecks)) {
+    const cal = calibrate(phoneOnlyJudge(phoneChecks), { message, urlChecks: [], phoneChecks });
+    return {
+      inputKind: "phone",
+      report: { ...cal, message, urlChecks: [], phoneChecks, similarCases: [], provider: "gemini" },
+    };
+  }
 
   // 2. 網址查證（與特徵抽取並行）
   onStep("urls");
@@ -156,6 +192,8 @@ export async function analyze(
       domainAgeDays,
       officialBrand,
     })),
+    // 號碼本身不送 AI（文字已遮蔽），只送類型與標記
+    phoneChecks: phoneChecks.map(({ kind, flags }) => ({ kind, flags })),
     cases: cases.map((c) => ({ title: c.title, content: c.content })),
   });
   const judged = await orFallback(
@@ -169,6 +207,7 @@ export async function analyze(
     urlChecks,
     extraQuotes: features.suspicious_quotes,
     actions: features.requested_actions,
+    phoneChecks,
   });
 
   const provider: Provider = judged.provider;
@@ -184,6 +223,6 @@ export async function analyze(
 
   return {
     inputKind,
-    report: { ...cal, message, urlChecks, similarCases: similar, provider },
+    report: { ...cal, message, urlChecks, phoneChecks, similarCases: similar, provider },
   };
 }

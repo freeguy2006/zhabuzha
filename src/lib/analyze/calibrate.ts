@@ -1,5 +1,5 @@
 // 規則校正：在 AI 判讀之後執行，且優先於 AI（純函式，有單元測試）
-import type { BlacklistSource, Reason, RiskLevel, UrlCheck } from "@/lib/types";
+import type { BlacklistSource, PhoneCheck, Reason, RiskLevel, UrlCheck } from "@/lib/types";
 import type { JudgeOutput } from "./schemas";
 
 export interface Calibrated {
@@ -75,12 +75,13 @@ const NEW_CONTACT_FLOOR = 45;
 
 export function calibrate(
   raw: JudgeOutput,
-  ctx: { message: string; urlChecks: UrlCheck[]; extraQuotes?: string[]; actions?: string[] },
+  ctx: { message: string; urlChecks: UrlCheck[]; extraQuotes?: string[]; actions?: string[]; phoneChecks?: PhoneCheck[] },
 ): Calibrated {
   const adjustments: string[] = [];
   let score = clamp(raw.score);
   let unknown = raw.level === "unknown";
-  const hasContent = ctx.message.replace(/\s/g, "").length >= 6 || ctx.urlChecks.length > 0;
+  const hasContent =
+    ctx.message.replace(/\s/g, "").length >= 6 || ctx.urlChecks.length > 0 || (ctx.phoneChecks?.length ?? 0) > 0;
 
   if (!hasContent) {
     return {
@@ -130,6 +131,20 @@ export function calibrate(
     if (score !== before) adjustments.push("網址使用高風險後綴、縮網址或 IP，提高警覺");
   }
 
+  const phones = ctx.phoneChecks ?? [];
+  const spoofed = phones.filter((p) => p.flags.includes("spoof_hotline"));
+  if (spoofed.length > 0) {
+    unknown = false;
+    if (score < 85) score = 85;
+    adjustments.push(`號碼 ${spoofed.map((p) => p.display).join("、")} 冒用 165／110：這兩個專線不會用「+」開頭的號碼聯絡你`);
+  }
+  const premium = phones.filter((p) => p.flags.includes("premium_rate"));
+  if (premium.length > 0) {
+    unknown = false;
+    if (score < 55) score = 55;
+    adjustments.push(`號碼 ${premium.map((p) => p.display).join("、")} 是高付費語音電話，回撥會被收取高額費用`);
+  }
+
   const newContact = NEW_CONTACT.exec(ctx.message);
   const newContactRaised = newContact !== null && score < NEW_CONTACT_FLOOR;
   if (newContactRaised) {
@@ -146,7 +161,8 @@ export function calibrate(
       (u) => u.officialBrand && !u.blacklisted && !u.flags.includes("impersonation") && !u.flags.includes("new_domain"),
     );
   const riskyAction = (ctx.actions ?? []).some((a) => RISKY_ACTIONS.has(a)) || RISKY_TEXT.test(ctx.message);
-  const officialCap = allOfficial && !riskyAction && !newContact && !unknown && score > OFFICIAL_CAP;
+  const phoneRisk = spoofed.length > 0 || premium.length > 0;
+  const officialCap = allOfficial && !riskyAction && !newContact && !phoneRisk && !unknown && score > OFFICIAL_CAP;
   const hosts = ctx.urlChecks.map((u) => u.host).join("、");
   const brands = [...new Set(ctx.urlChecks.map((u) => u.officialBrand))].join("、");
   if (officialCap) {

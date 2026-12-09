@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { UrlCheck } from "@/lib/types";
+import type { PhoneCheck, UrlCheck } from "@/lib/types";
 import { calibrate, findInMessage, levelFromScore } from "./calibrate";
 import type { JudgeOutput } from "./schemas";
 
@@ -163,6 +163,56 @@ describe("calibrate", () => {
         const r = calibrate(judgedHigh, { message: text, urlChecks: [mvdis], actions: ["pay_fee"] });
         expect(r.score).toBe(85);
       }
+    });
+  });
+
+  describe("電話規則", () => {
+    const phone = (over: Partial<PhoneCheck>): PhoneCheck => ({ display: "0912345678", digits: "0912345678", kind: "mobile", flags: [], ...over });
+
+    it("+165 冒用：至少 85 分高風險", () => {
+      const r = calibrate({ ...base, score: 10 }, {
+        message: "這裡是 165 專線，來電 +165",
+        urlChecks: [],
+        phoneChecks: [phone({ display: "+165", digits: "+165", kind: "special", flags: ["spoof_hotline"] })],
+      });
+      expect(r.score).toBeGreaterThanOrEqual(85);
+      expect(r.level).toBe("high");
+      expect(r.adjustments.join("")).toContain("冒用 165");
+    });
+
+    it("只輸入 +165（字數很少）：仍套用冒用規則，不回「內容太少」", () => {
+      const r = calibrate({ ...base, level: "unknown", score: 50 }, {
+        message: "+165",
+        urlChecks: [],
+        phoneChecks: [phone({ display: "+165", digits: "+165", kind: "special", flags: ["spoof_hotline"] })],
+      });
+      expect(r.level).toBe("high");
+    });
+
+    it("高付費語音：至少要小心", () => {
+      const r = calibrate({ ...base, score: 10 }, {
+        message: "中獎請回撥 0204-123-456 領取",
+        urlChecks: [],
+        phoneChecks: [phone({ display: "0204-123-456", digits: "0204123456", kind: "premium", flags: ["premium_rate"] })],
+      });
+      expect(r.score).toBe(55);
+      expect(r.level).toBe("caution");
+    });
+
+    it("只有一般手機號碼：不調整分數（交給 AI 判斷）", () => {
+      const r = calibrate({ ...base, score: 10 }, { message: "我的電話 0912345678", urlChecks: [], phoneChecks: [phone({})] });
+      expect(r.score).toBe(10);
+      expect(r.adjustments).toEqual([]);
+    });
+
+    it("官方網址＋高付費電話：官方安全網不會把分數壓回 35 以下", () => {
+      const r = calibrate({ ...base, level: "high", score: 80 }, {
+        message: "詳情 https://cht.tw/x/abc 或撥 0209-123-456",
+        urlChecks: [url({ url: "https://cht.tw/x/abc", host: "cht.tw", registrable: "cht.tw", officialBrand: "中華電信" })],
+        phoneChecks: [phone({ display: "0209-123-456", digits: "0209123456", kind: "premium", flags: ["premium_rate"] })],
+        actions: ["click_link"],
+      });
+      expect(r.score).toBe(80);
     });
   });
 

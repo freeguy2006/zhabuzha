@@ -18,7 +18,7 @@ export const zhTW = {
   home: {
     title: "這是詐騙嗎？",
     canCheckTitle: "可以判讀什麼",
-    canCheck: ["簡訊、LINE、Email、社群私訊的文字", "上述訊息的截圖", "可疑的網址"],
+    canCheck: ["簡訊、LINE、Email、社群私訊的文字", "上述訊息的截圖", "可疑的網址", "可疑的電話號碼"],
     howTitle: "怎麼判斷的",
     how: [
       "比對 165 與數位發展部公布的涉詐網站清單，並檢查網址是否冒用官方名稱、是否剛註冊。",
@@ -32,7 +32,7 @@ export const zhTW = {
   },
   input: {
     label: "可疑訊息",
-    placeholder: "把可疑的訊息、網址貼在這裡，\n或直接貼上（Ctrl+V）／拖曳截圖進來。",
+    placeholder: "把可疑的訊息、網址或電話號碼貼在這裡，\n或直接貼上（Ctrl+V）／拖曳截圖進來。",
     attach: "加入截圖",
     removeImage: "移除截圖",
     imageAttached: "已加入截圖",
@@ -42,7 +42,7 @@ export const zhTW = {
     privacyHint: "訊息與截圖判讀完即丟，本站不保存。",
     tooLarge: "截圖太大，請換一張或裁切後再試。",
     notImage: "只支援圖片檔（PNG、JPG、WebP）。",
-    empty: "請先貼上訊息、網址或截圖。",
+    empty: "請先貼上訊息、網址、電話號碼或截圖。",
     tooLong: "訊息太長了，請只貼上可疑的部分（4000 字以內）。",
     imageError: "這張圖片讀不出來，請換一張再試。",
     dropHere: "放開就能加入截圖",
@@ -91,6 +91,25 @@ export const zhTW = {
       new_domain: "剛註冊不久",
     },
     domainAge: (days: number) => `網域已註冊 ${days} 天`,
+    phones: "電話查證",
+    phoneKind: {
+      mobile: "手機號碼",
+      landline: "市內電話",
+      toll_free: "免付費電話（0800／0809）",
+      premium: "高付費語音電話",
+      foreign: "國外號碼",
+      special: "特殊號碼",
+    },
+    phoneFlags: {
+      intl_display: "以 +886 國際格式顯示：如果是來電，代表從境外撥入",
+      intl_landline: "「+886」加市話：境外號碼偽裝成國內市話",
+      foreign_country: "國外號碼：不認識的不要回撥，可能產生高額國際話費",
+      premium_rate: "高付費語音：回撥會被收取高額費用",
+      spoof_hotline: "冒用 165／110：這兩個專線不會用「+」開頭的號碼聯絡你",
+    },
+    phoneLookup: "看網友回報",
+    phoneNote:
+      "目前沒有公開的官方詐騙電話名單可以比對。「看網友回報」會開啟民眾回報的第三方網站（查號碼），內容僅供參考，並會把這個號碼帶到該網站；有疑慮請撥 165 查證。",
     cases: "相近的手法與案例",
     similarity: (p: number) => `相似度 ${p}%`,
     adjustments: "系統規則調整",
@@ -124,7 +143,7 @@ export const zhTW = {
   },
   // 伺服器回給前端的錯誤訊息（API route 使用）
   server: {
-    invalid_input: "請貼上訊息文字、網址或截圖（截圖請小於 3MB）。",
+    invalid_input: "請貼上訊息文字、網址、電話號碼或截圖（截圖請小於 3MB）。",
     turnstile_failed: "人機驗證沒有通過，請重新整理頁面再試。",
     rate_limited: (n: number) => `今天的免費判讀次數（${n} 次）已用完，明天再來；急迫的話請直接撥 165。`,
     image_unavailable: "讀取截圖的 AI 服務暫時忙碌或讀不出內容，請稍後再試，或改為直接貼上訊息文字。",
