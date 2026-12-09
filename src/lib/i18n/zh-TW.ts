@@ -73,6 +73,7 @@ export const zhTW = {
     reasons: "為什麼這樣判斷",
     advice: "建議你這樣做",
     message: "原訊息（可疑處已標色）",
+    messagePlain: "原訊息（判斷依據已標色）",
     showMessage: "顯示原訊息",
     hideMessage: "收起原訊息",
     urls: "網址查證",

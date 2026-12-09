@@ -107,6 +107,7 @@ function FullReport({ report }: { report: Report }) {
   const style = LEVEL_STYLE[report.level];
   const [showMessage, setShowMessage] = useState(true);
   const levelText = t.levels[report.level];
+  const calm = report.level === "low";
   return (
     <div className="space-y-8">
       <div className={`grid items-center gap-4 rounded-2xl border p-5 sm:grid-cols-[220px_1fr] ${style.panel}`}>
@@ -142,7 +143,11 @@ function FullReport({ report }: { report: Report }) {
               <li key={i} className="rounded-xl border border-brand/10 bg-white p-4">
                 <p className="font-medium">{r.text}</p>
                 {r.quote && (
-                  <blockquote className="mt-2 border-l-4 border-[#d0473b] pl-3 text-sm text-[#7a1d13]">「{r.quote}」</blockquote>
+                  <blockquote
+                    className={`mt-2 border-l-4 pl-3 text-sm ${calm ? "border-brand/40 text-brand" : "border-[#d0473b] text-[#7a1d13]"}`}
+                  >
+                    「{r.quote}」
+                  </blockquote>
                 )}
               </li>
             ))}
@@ -187,7 +192,7 @@ function FullReport({ report }: { report: Report }) {
       )}
 
       {report.message && (
-        <Section title={t.report.message}>
+        <Section title={calm ? t.report.messagePlain : t.report.message}>
           <button
             type="button"
             onClick={() => setShowMessage((v) => !v)}
@@ -196,7 +201,9 @@ function FullReport({ report }: { report: Report }) {
           >
             {showMessage ? t.report.hideMessage : t.report.showMessage}
           </button>
-          {showMessage && <HighlightedMessage message={report.message} quotes={report.quotes} />}
+          {showMessage && (
+            <HighlightedMessage message={report.message} quotes={report.quotes} tone={calm ? "neutral" : "alert"} />
+          )}
         </Section>
       )}
 
