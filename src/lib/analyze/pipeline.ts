@@ -22,7 +22,7 @@ export class ImageUnavailableError extends Error {
   override name = "ImageUnavailableError";
 }
 
-// AI 輸出不符合 schema 時的替代值：特徵留空、判讀為「無法判斷」（規則校正仍照常執行）
+// AI 輸出不符合 schema（或特徵抽取時 Gemini 暫時無法使用）的替代值：特徵留空、判讀為「無法判斷」（規則校正仍照常執行）
 const EMPTY_FEATURES: Features = {
   claimed_identity: "",
   channel: "unknown",
@@ -73,11 +73,19 @@ function phoneOnlyJudge(phones: PhoneCheck[]): JudgeOutput {
   };
 }
 
-async function orFallback<T>(p: Promise<{ data: T; provider: Provider }>, fallback: T) {
+// skipIfUnavailable：特徵抽取只是輔助，Gemini 過載或逾時（重試後仍失敗）時留空繼續判讀；
+// 最終判讀不可省略，失敗就回報錯誤，不假裝有結果。
+async function orFallback<T>(
+  p: Promise<{ data: T; provider: Provider }>,
+  fallback: T,
+  opts: { skipIfUnavailable?: boolean } = {},
+) {
   try {
     return await p;
   } catch (e) {
-    if (e instanceof LlmInvalidOutputError) return { data: fallback, provider: "gemini" as Provider };
+    if (e instanceof LlmInvalidOutputError || (opts.skipIfUnavailable && e instanceof LlmUnavailableError)) {
+      return { data: fallback, provider: "gemini" as Provider };
+    }
     throw e;
   }
 }
@@ -178,6 +186,7 @@ export async function analyze(
   const featuresRes = await orFallback(
     callJson({ model: "extract", ...ex, schema: featureSchema, schemaName: "features" }),
     EMPTY_FEATURES,
+    { skipIfUnavailable: true },
   );
   const features = featuresRes.data;
   const urlChecks = await urlChecksPromise;

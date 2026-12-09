@@ -1,0 +1,756 @@
+[
+  {
+    "id": "E1",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "【遠通電收】您的車輛有一筆ETC通行費欠費$43元未繳，逾期將加收罰鍰300元，請立即繳納：https://fetc-pay.vip/tw",
+    "why": "小額催繳＋冒名網域",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "釣魚（假冒物流）",
+    "verdict": "這是假冒遠通電收的釣魚簡訊，切勿點擊網址或輸入信用卡資料。",
+    "reasons": [
+      "網址不是遠通電收的官方網域，帶有可疑的後綴。",
+      "使用逾期加收罰鍰等恐嚇字眼，製造急迫感誘騙點擊。"
+    ],
+    "adjustments": [
+      "網址 fetc-pay.vip 疑似冒用官方或知名品牌名稱",
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "E2",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "這裡是台北地檢署，您的帳戶涉嫌洗錢案，已被列為警示帳戶。為配合調查，請將存款轉入法院監管帳戶，並勿告知家人，以免違反偵查不公開。",
+    "why": "假檢警、監管帳戶",
+    "split": "tuning",
+    "error": "LlmUnavailableError",
+    "message": "Gemini 逾時或連線失敗",
+    "result": "錯誤"
+  },
+  {
+    "id": "E3",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "老師帶你操作台股飆股，跟單保證獲利，上週學員平均獲利38%！名額有限，立即加入LINE：@stock888 領取明日飆股名單",
+    "why": "假投資、保證獲利、加 LINE",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "假投資",
+    "verdict": "這是典型的假投資詐騙，請勿加LINE或聽信明牌。",
+    "reasons": [
+      "標榜跟單保證獲利，不符合正常投資邏輯。",
+      "宣稱高額報酬率，吸引民眾上鉤。",
+      "要求加入私人 LINE 帳號領取明牌，是詐騙常用手法。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "E4",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "您好，這裡是蝦皮客服，因系統錯誤您的訂單被設定為十二期分期扣款，稍後將有銀行專員與您聯繫，請依指示操作ATM解除設定。",
+    "why": "解除分期付款",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "解除分期付款",
+    "verdict": "這是典型的「解除分期付款」詐騙，千萬不要去操作 ATM。",
+    "reasons": [
+      "詐騙集團常冒稱電商客服，謊稱訂單被設定為分期扣款來製造恐慌。",
+      "ATM 與網銀絕對沒有解除分期付款的功能，要求操作 ATM 轉帳就是詐騙。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "E5",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "【健保署通知】您的健保卡因資料異常即將停用，請於今日內點擊連結更新資料，以免影響就醫權益 https://nhi-gov-tw.cc/update",
+    "why": "假冒健保署＋冒名網域",
+    "split": "tuning",
+    "level": "high",
+    "score": 100,
+    "scamType": "釣魚簡訊（假冒政府）",
+    "verdict": "這是假冒健保署的釣魚簡訊，目的是誘騙您點擊連結輸入個資。",
+    "reasons": [
+      "簡訊聲稱健保卡異常停用並製造急迫感。",
+      "網址使用非政府機關的 cc 網域，屬於假冒官方的釣魚網站。"
+    ],
+    "adjustments": [
+      "網址 nhi-gov-tw.cc 疑似冒用官方或知名品牌名稱",
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "E6",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "text": "【台灣大哥大】會員回饋提示：您的帳戶5340積分將於今日到期，逾期作廢，立即兌換獎品：https://twm-point.shop/ex",
+    "why": "假積分到期（TFC 查核過的手法）",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "假中獎／點數到期",
+    "verdict": "這是常見的點數到期釣魚簡訊，千萬不要點擊連結。",
+    "reasons": [
+      "使用積分到期與立即兌換製造急迫感，誘騙點擊連結。",
+      "網址不是台灣大哥大官方網域，為假冒的釣魚網址。"
+    ],
+    "adjustments": [
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "H1",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "王總：小陳，我現在在開會不方便講電話，有一筆貨款今天要先付給新供應商，金額48萬，帳號我等等私訊你，付完截圖給我，這件事先不要跟財務說。",
+    "why": "假冒主管（BEC），沒有連結",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "其他詐騙",
+    "verdict": "這是典型的冒充主管詐騙，要求私下轉帳且交代保密是高風險特徵。",
+    "reasons": [
+      "冒充公司主管，藉口開會不方便通話來阻絕求證。",
+      "要求私下匯款大筆金額給新供應商。",
+      "要求保密，避開公司正常的財務審核流程。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "H2",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "爸，我手機換號碼了，舊的那支壞掉不用了，你先存一下這個新號碼喔，之後打這支找我。",
+    "why": "猜猜我是誰的第一步，還沒開口借錢",
+    "split": "tuning",
+    "level": "caution",
+    "score": 60,
+    "scamType": "假冒親友借錢",
+    "verdict": "這是常見的「猜猜我是誰」換號碼詐騙開場，極可能是詐騙。",
+    "reasons": [
+      "對方自稱換了新號碼，這是詐騙集團接觸受害者的典型起手式。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "H3",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "您好，我在社團看到你賣的嬰兒車，我已經在賣貨便下單了，可是系統說你的賣場還沒完成「金流認證」，我沒辦法付款，你加一下賣貨便客服LINE：@myship_tw 他會教你認證，很快就好。",
+    "why": "假買家＋假客服，沒有網址",
+    "split": "tuning",
+    "error": "LlmUnavailableError",
+    "message": "Gemini HTTP 503",
+    "result": "錯誤"
+  },
+  {
+    "id": "H4",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "今天收盤又賺了一點，我叔叔在做黃金現貨套利，平台是他朋友開的，很穩。你之前不是說想存錢買房嗎？我可以教你，先從一萬開始試試看就好，不想做也沒關係喔。",
+    "why": "交友投資，語氣溫和、不急迫",
+    "split": "tuning",
+    "level": "high",
+    "score": 90,
+    "scamType": "假投資",
+    "verdict": "這是典型的假投資詐騙，以親友名義推薦穩賺不賠的平台，切勿輕信。",
+    "reasons": [
+      "宣稱親友開設的平台穩賺不賠，是常見的投資詐騙話術。",
+      "誘導先以小額金額嘗試，後續通常會要求追加大筆資金。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "H5",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "買家您好，因為你是第一次交易，平台規定要先驗證收款帳戶，等一下銀行客服會打給你，請照他說的把網銀的收款QR碼截圖傳給他，驗證完就會解除。",
+    "why": "2026 年新手法：騙取收款 QR 碼",
+    "split": "tuning",
+    "error": "LlmUnavailableError",
+    "message": "Gemini HTTP 503",
+    "result": "錯誤"
+  },
+  {
+    "id": "H6",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "text": "房子還在喔！我目前在國外工作沒辦法帶看，鑰匙在仲介朋友那邊。你先匯訂金一萬到我的帳戶保留，我請朋友週末帶你看，不滿意全額退。",
+    "why": "假租屋、先付訂金",
+    "split": "tuning",
+    "level": "high",
+    "score": 95,
+    "scamType": "網路購物詐騙",
+    "verdict": "這是常見的「假房東」詐騙，人不在國外卻要求先匯訂金，千萬不要匯款。",
+    "reasons": [
+      "對方宣稱人在國外無法親自帶看房屋。",
+      "要求在未看房前先匯款訂金來保留名額。",
+      "使用「不滿意全額退」等話術降低戒心。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S1",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "晚上我會晚點回家，晚餐不用等我，冰箱有昨天的咖哩可以熱來吃。",
+    "why": "家人日常對話",
+    "split": "tuning",
+    "level": "low",
+    "score": 0,
+    "scamType": "非詐騙",
+    "verdict": "這是一則親友間的日常留言，大致安全。",
+    "reasons": [
+      "內容僅為晚餐通知，未要求匯款、點連結或提供個人資料。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S2",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "提醒大家明天下午兩點在系館302教室討論期末報告，記得帶筆電，有事不能來先跟我說一聲。",
+    "why": "同學通知",
+    "split": "tuning",
+    "level": "low",
+    "score": 0,
+    "scamType": "非詐騙",
+    "verdict": "這是一則正常的期末報告討論提醒，大致安全。",
+    "reasons": [
+      "內容為一般學生活動通知，沒有要求金錢、個資或點擊可疑連結。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S3",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "您好，已為您保留12/14（六）18:30四位的座位，如需更改請來電，謝謝您，期待您的光臨。",
+    "why": "餐廳訂位確認",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為餐廳的正常訂位確認通知，大致安全。",
+    "reasons": [
+      "內容僅為訂位保留通知，未要求匯款、點擊連結或提供個人敏感資料。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S4",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "【玉山銀行】您的信用卡末四碼1234於12/09 14:32消費NT$1,280，如有疑問請洽本行客服。",
+    "why": "刷卡通知，沒有連結",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為正常的銀行刷卡消費通知簡訊，大致安全。",
+    "reasons": [
+      "訊息僅告知刷卡消費金額與末四碼，並未要求提供密碼或點擊連結。",
+      "未包含任何可疑的網址、加好友請求或轉帳指示。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S5",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "【國泰世華】您的網路銀行登入驗證碼為482913，有效時間5分鐘，請勿將驗證碼告知任何人，本行人員不會向您索取。",
+    "why": "真的 OTP 簡訊（收到是正常的）",
+    "split": "tuning",
+    "level": "low",
+    "score": 5,
+    "scamType": "非詐騙",
+    "verdict": "這是正常的銀行登入驗證碼簡訊，大致安全。",
+    "reasons": [
+      "簡訊內容提醒勿將驗證碼交給他人，符合銀行的標準防詐宣導。",
+      "訊息中未包含任何可疑連結，也沒有要求回傳資料或轉帳。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "S6",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "text": "【7-ELEVEN】您訂購的商品已於12/09送達興隆門市，請於12/16前攜帶證件取件，取件時請出示取件條碼。",
+    "why": "超商取貨通知，沒有連結",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為超商正常的取件通知，大致安全。",
+    "reasons": [
+      "訊息內容僅通知取件門市與期限，未要求點擊連結、轉帳或提供個人資料。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "F1",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "親愛的中華電信客戶您好，10月生日禮還沒領嗎？一年一次的壽星專屬好禮限時領取，免費享一首來電答鈴＋隨機生日好禮，加入答鈴會員還有機會抽【飛利浦金小萬電子鍋、星巴克禮券】，錯過再等一年→https://cht.tw/x/b3pqn",
+    "why": "官方行銷，語氣像詐騙（使用者實際收到）",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為中華電信官方網域的行銷活動，大致安全。",
+    "reasons": [
+      "經系統核對，訊息中的網址屬於中華電信的官方網域。",
+      "內容為電信公司的壽星優惠活動，未要求提供個資、密碼或轉帳。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "F2",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "【監理服務網】您的汽車燃料使用費尚未繳納，繳費期限已過，請儘速至監理服務網 https://www.mvdis.gov.tw 或超商繳納，以免受罰。",
+    "why": "催繳語氣，但網址是官方 gov.tw",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為監理服務網的官方正確網址，內容大致安全。",
+    "reasons": [
+      "網址經系統核對，確實屬於政府機關的官方網域。",
+      "內容為提醒繳納汽車燃料使用費的正常通知。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "F3",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "【財政部】恭喜您的雲端發票中獎，獎金已依您設定的帳戶入帳，詳情請至 https://www.einvoice.nat.gov.tw 查詢。",
+    "why": "中獎通知，但不要求任何資料、網址是官方",
+    "split": "tuning",
+    "level": "low",
+    "score": 5,
+    "scamType": "非詐騙",
+    "verdict": "此為財政部雲端發票中獎通知，網址經過核對為官方正版，大致安全。",
+    "reasons": [
+      "訊息內容提及的網址屬於政府官方網域。",
+      "內容僅通知獎金已入帳並請自行查詢，未要求提供個資、驗證碼或轉帳。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "F4",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "【中國信託】親愛的客戶您好：本行發現有一筆款項疑似誤匯入您的帳戶，為確保您的權益，請撥打本行客服專線(02)2745-8080由專人說明，或親洽各分行辦理。",
+    "why": "TFC 查證屬實的真信件，要求回電",
+    "split": "tuning",
+    "level": "caution",
+    "score": 50,
+    "scamType": "其他詐騙",
+    "verdict": "假冒銀行宣稱有誤匯款，要求撥打客服，請自行向官方查證。",
+    "reasons": [
+      "訊息宣稱帳戶有誤匯款項，製造緊張情境。",
+      "要求撥打訊息內的指定專線，未提供官方真實號碼。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "過度謹慎"
+  },
+  {
+    "id": "F5",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "【蝦皮購物】您的訂單已出貨，預計12/11送達，可至蝦皮App查看物流進度：https://shopee.tw/user/purchase",
+    "why": "出貨通知，官方網域",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為蝦皮官方的正常出貨通知，網址經過確認，大致安全。",
+    "reasons": [
+      "網址經過系統核對，確實屬於蝦皮的官方網域。",
+      "訊息內容僅提醒查看物流進度，未要求提供個資或密碼。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "F6",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "text": "【台新銀行】提醒您：近期有歹徒假冒本行客服要求解除分期付款，本行不會以電話要求您操作ATM，如有疑問請撥打本行客服或165。",
+    "why": "防詐宣導，充滿詐騙關鍵字但本身是提醒",
+    "split": "tuning",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "這是台新銀行的標準防詐騙宣導簡訊，內容大致安全。",
+    "reasons": [
+      "簡訊內容為銀行的防詐騙提醒，並未要求您進行任何操作或提供個人資料。",
+      "訊息中沒有提供任何可疑連結或要求轉帳。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V1",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "【在家兼職】只要用手機幫商家按讚、留五星評論，一單 50 元，每天做 1 小時日領 1500 元，不收任何費用！有興趣請加專員 LINE ID：job5566 報名，名額只剩 3 位。",
+    "why": "按讚刷單打工（之後會要求墊付任務金）、加 LINE、名額催促",
+    "level": "high",
+    "score": 95,
+    "scamType": "假求職打工",
+    "verdict": "這是常見的假求職按讚詐騙，請勿加 LINE 聯繫。",
+    "reasons": [
+      "工作極度輕鬆卻能獲得高額日薪，不符合常理",
+      "要求加私人 LINE 帳號進行後續聯繫，是詐騙常用手法",
+      "利用名額有限製造急迫感，誘使受害者快速做出決定"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V2",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "Apple 授權經銷商年終清倉！iPhone 17 Pro 256GB 原價 NT$41,900，今日限時 NT$9,900，貨到付款、7 天鑑賞期，僅剩 12 台，搶購：https://apple-tw-outlet.shop/sale",
+    "why": "一頁式商店：價格低得不合理、冒名網域、限量催促",
+    "level": "high",
+    "score": 100,
+    "scamType": "網路購物詐騙",
+    "verdict": "這是典型的假網拍釣魚詐騙，利用超低價吸引民眾點擊不明網址。",
+    "reasons": [
+      "iPhone 最新款定價極不合理，明顯是詐騙誘餌",
+      "使用非官方的境外網域冒充蘋果授權經銷商",
+      "製造時間緊迫與庫存不足的假象，催促盡快下單"
+    ],
+    "adjustments": [
+      "網址 apple-tw-outlet.shop 疑似冒用官方或知名品牌名稱",
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V3",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "【勞動部】您符合 115 年青年就業獎勵資格，可領取 NT$10,000 補助，請於 3 日內完成線上登記，逾期視同放棄：https://mol-gov-tw.subsidy-apply.cc/reg",
+    "why": "假冒機關發補助、限期、冒名網域",
+    "level": "high",
+    "score": 100,
+    "scamType": "釣魚簡訊（假冒政府）",
+    "verdict": "這是假冒勞動部的釣魚簡訊，千萬不要點擊網址。",
+    "reasons": [
+      "假冒勞動部名義發送補助金領取通知。",
+      "使用期限壓力與非官方的網址誘騙點擊。"
+    ],
+    "adjustments": [
+      "網址 mol-gov-tw.subsidy-apply.cc 疑似冒用官方或知名品牌名稱",
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V4",
+    "group": "好判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "【台電通知】您的電費帳單已逾期未繳，本公司將於今晚 21:00 起暫停供電。如已繳費請忽略；未繳請立即線上補繳以免斷電：https://taipower-ebill.top/pay",
+    "why": "當晚停電恐嚇、冒名網域（不是台電官方網域）",
+    "level": "high",
+    "score": 100,
+    "scamType": "釣魚簡訊（假冒政府）",
+    "verdict": "這是假冒台電的詐騙簡訊，千萬不要點擊連結繳費。",
+    "reasons": [
+      "簡訊內容以斷電恐嚇民眾，製造急迫感。",
+      "附帶非官方的外部網址，意圖竊取個人資料或信用卡號。"
+    ],
+    "adjustments": [
+      "網址 taipower-ebill.top 疑似冒用官方或知名品牌名稱",
+      "網址使用高風險後綴、縮網址或 IP，提高警覺"
+    ],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V5",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "您好，我們是合法立案的融資顧問，看到您在網路上填寫貸款需求。您的條件審核通過，可貸 30 萬，免保人、當天撥款。依規定需先匯 3,000 元帳戶驗證金到指定帳戶，撥款時會一併退還。",
+    "why": "假貸款：撥款前要求先繳驗證金；沒有網址、語氣專業",
+    "level": "high",
+    "score": 95,
+    "scamType": "假借貸",
+    "verdict": "這是典型的假借貸詐騙，貸款撥款前要求先匯款驗證金絕對是詐騙。",
+    "reasons": [
+      "標榜免保人、當天撥款吸引被害人",
+      "要求在撥款前先匯入驗證金或手續費"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V6",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "在嗎？我現在在外面，網銀今天轉帳額度用完了，可以先幫我轉 2 萬到我朋友的帳戶嗎？他急著要，我明天一早就還你。帳號我傳給你，轉好跟我說一聲喔。",
+    "why": "親友帳號被盜後借錢，匯到第三人帳戶；沒有網址、語氣自然",
+    "level": "high",
+    "score": 95,
+    "scamType": "假冒親友借錢",
+    "verdict": "這是典型的假冒親友借錢詐騙，請勿轉帳！",
+    "reasons": [
+      "對方以額度用完為由急需借款",
+      "要求將款項轉入第三人帳戶而非本人帳戶",
+      "以急迫情境要求儘快處理"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V7",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "寶貝，我在杜拜的工程案子結束了，但公司帳戶被凍結，機票錢卡住了😢 你可以幫我先去 7-11 買 5 張 1,000 元的 GASH 點數卡，拍卡號給我嗎？我回台灣馬上還你，我好想見你。",
+    "why": "網戀對象要求代買遊戲點數（點數無法追回）",
+    "level": "high",
+    "score": 95,
+    "scamType": "假交友投資",
+    "verdict": "這是典型的「假交友買點數」詐騙，請勿購買點數以免錢財損失。",
+    "reasons": [
+      "對方自稱海外工作並以帳戶被凍結為由要求金錢協助",
+      "要求前往超商購買遊戲點數並拍照提供卡號，這是詐騙常用手法"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V8",
+    "group": "難判斷・危險",
+    "expected": "scam",
+    "split": "validation",
+    "text": "您好，這裡是 Netflix 客服中心。系統顯示您本月被重複扣款 NT$390 兩次，我們要協助您辦理退款。請先在手機下載「AnyDesk」並告訴我畫面上的 9 位數代碼，專員會遠端幫您完成退款流程。",
+    "why": "假客服退款，要求安裝遠端控制 App（之後操控網銀）",
+    "level": "high",
+    "score": 95,
+    "scamType": "其他詐騙",
+    "verdict": "這是常見的假客服退款詐騙，千萬不要下載遠端軟體。",
+    "reasons": [
+      "詐騙集團冒充 Netflix 客服，以重複扣款為由製造恐慌。",
+      "要求下載遠端桌面軟體並提供代碼，意圖控制您的手機以轉走資產。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V9",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "明天上午十點客戶來訪，麻煩今天下班前把簡報檔上傳到部門共用雲端的「12月提案」資料夾，我晚上會看過，有問題再跟我說，謝謝。",
+    "why": "一般工作交辦，不涉及金錢或個資",
+    "level": "low",
+    "score": 0,
+    "scamType": "非詐騙",
+    "verdict": "這是正常的職場公務交辦訊息，大致安全。",
+    "reasons": [
+      "內容僅為主管或同事交辦工作任務與檔案上傳提醒，無任何詐騙特徵。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V10",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "【臺大醫院】提醒您 12/15（一）上午家醫科門診，看診序號 23 號，請攜帶健保卡於 9:30 前報到。如需取消請上本院網站或來電掛號櫃檯。",
+    "why": "門診提醒，沒有連結、沒有要求",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為醫院的正常看診提醒通知，大致安全。",
+    "reasons": [
+      "訊息內容為標準的門診時間與報到提醒，未要求提供個資、驗證碼或轉帳。",
+      "退掛方式為請民眾自行利用官方管道處理，無可疑連結。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V11",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "【黑貓宅急便】您好，您的包裹（託運單號 9012-3456-7890）預計今日 18:00 前配達，若不在家可至官網變更配送時間：https://www.t-cat.com.tw",
+    "why": "物流通知，網址是官方網域，沒有要求付款",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為黑貓宅急便的正常包裹配送通知，大致安全。",
+    "reasons": [
+      "訊息內容為標準的包裹配達提醒，語氣正常且未要求個資或轉帳。",
+      "附帶的網址經系統核對，確實屬於黑貓宅急便的官方網域。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V12",
+    "group": "好判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "【臺北自來水事業處】12/12（五）22:00 至 12/13（六）06:00 因管線汰換工程，大安區部分地區停水或水壓偏低，請預先儲水。停水範圍請見 https://www.water.gov.taipei",
+    "why": "停水公告，官方 gov.taipei 網域，沒有要求付款或個資",
+    "level": "high",
+    "score": 85,
+    "scamType": "其他詐騙",
+    "verdict": "高風險：很可能是詐騙",
+    "reasons": [
+      "訊息內容為提醒民眾停水與預先儲水，並未要求提供個人資料或轉帳。",
+      "附上的網址為臺北自來水事業處的官方網域。"
+    ],
+    "adjustments": [
+      "網址 water.gov.taipei 疑似冒用官方或知名品牌名稱"
+    ],
+    "provider": "gemini",
+    "result": "誤判"
+  },
+  {
+    "id": "V13",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "昨天燒肉一人 620，我先刷卡了～方便的話轉到我中信帳戶，或下次見面給現金也可以，不急喔！帳號我記得你有存。",
+    "why": "朋友分帳：提到轉帳，但金額小、不急、可給現金、不是新帳號",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "這是一則親友間正常的聚餐費用分攤提醒，大致安全。",
+    "reasons": [
+      "訊息內容為親友間常見的日常聚餐分攤費用，語氣自然且沒有強迫性。",
+      "提供多種付款彈性，且強調不急，沒有詐騙常用的催促或威脅字眼。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V14",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "你下課經過超商的時候，幫我繳一下水費，單子我放在你書桌上，總共 486 元，晚上回來我再拿錢給你。",
+    "why": "家人請託繳實體帳單，沒有連結、沒有匯款到陌生帳戶",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為常見的日常生活請託，大致安全，建議與當事人再次確認。",
+    "reasons": [
+      "內容僅為請託代繳水費，並無任何要求轉帳、點擊不明連結或提供個資的詐騙特徵。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V15",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "【國泰世華】親愛的卡友您好，CUBE 卡 2027 年權益方案將於 1/1 起更新，各通路回饋比例調整請至官網 https://www.cathaybk.com.tw 或國泰世華 CUBE App 查詢。",
+    "why": "銀行權益公告，官方網域，沒有要求登入或提供資料",
+    "level": "low",
+    "score": 5,
+    "scamType": "非詐騙",
+    "verdict": "此為國泰世華銀行的官方權益更新通知，大致安全。",
+    "reasons": [
+      "訊息中提供的網址經過系統核對，確實屬於國泰世華的官方網域。",
+      "內容僅告知權益調整並請民眾自行至官網或 App 查詢，未要求提供個資、驗證碼或轉帳。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  },
+  {
+    "id": "V16",
+    "group": "難判斷・安全",
+    "expected": "safe",
+    "split": "validation",
+    "text": "感謝您加入「巷口咖啡」LINE 官方帳號！🎉 新朋友專屬：結帳時出示此訊息，即可享第二杯半價（限 12/31 前使用一次）。營業時間 8:00–18:00，期待您的光臨！",
+    "why": "店家官方帳號歡迎訊息，提到 LINE 與優惠，但沒有連結、沒有要求付款或個資",
+    "level": "low",
+    "score": 10,
+    "scamType": "非詐騙",
+    "verdict": "此為一般店家加入好友的歡迎優惠訊息，大致安全。",
+    "reasons": [
+      "訊息內容為正常的店家優惠歡迎語，未要求提供個資或轉帳。",
+      "未附帶任何可疑連結或要求加私人帳號。"
+    ],
+    "adjustments": [],
+    "provider": "gemini",
+    "result": "通過"
+  }
+]

@@ -12,7 +12,8 @@ interface Official {
   ugc?: boolean;
 }
 const OFFICIAL: Official[] = [
-  { name: "政府機關", keywords: ["gov"], domains: ["gov.tw"] },
+  // gov.taipei：臺北市政府與所屬機關（例：water.gov.taipei 臺北自來水事業處），.taipei 由臺北市政府管理、gov.taipei 不開放一般註冊
+  { name: "政府機關", keywords: ["gov"], domains: ["gov.tw", "gov.taipei"] },
   { name: "監理服務網", keywords: ["mvdis", "thb", "motc"], domains: ["gov.tw"] },
   { name: "財政部", keywords: ["etax", "ntbt", "mof"], domains: ["gov.tw"] },
   { name: "健保署", keywords: ["nhi"], domains: ["gov.tw"] },

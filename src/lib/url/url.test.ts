@@ -100,6 +100,20 @@ describe("官方網域", () => {
     expect(officialBrand(first("https://www.mvdis.gov.tw/m3-emv-trn/"))).toBe("政府機關");
   });
 
+  it("臺北市政府的 gov.taipei 不算冒名，且標為官方（驗證集 V12 發現）", () => {
+    const u = first("停水範圍請見 https://www.water.gov.taipei");
+    expect(urlFlags(u)).not.toContain("impersonation");
+    expect(officialBrand(u)).toBe("政府機關");
+  });
+
+  it("仿冒 gov.taipei 的網域仍判冒名", () => {
+    for (const s of ["https://water-gov-taipei.top/pay", "https://gov.taipei.water-bill.cc/x"]) {
+      const u = first(s);
+      expect(urlFlags(u)).toContain("impersonation");
+      expect(officialBrand(u)).toBeNull();
+    }
+  });
+
   it("任何人都能建立內容的平台（LINE、Google）不當作官方保證", () => {
     expect(officialBrand(first("https://line.me/ti/p/abc123"))).toBeNull();
     expect(officialBrand(first("https://forms.google.com/x"))).toBeNull();

@@ -37,6 +37,7 @@ export const limits = {
   textMaxChars: 4000,
   imageMaxBytes: 3_000_000, // base64 解碼後
   ragMinSimilarity: 0.62,
-  llmTimeoutMs: 25_000,
+  llmTimeoutMs: 15_000, // 文字呼叫（逾時會再試一次）
+  visionTimeoutMs: 25_000, // 讀截圖（不重試）
   rdapTimeoutMs: 3_000,
 } as const;
