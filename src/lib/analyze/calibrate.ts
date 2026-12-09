@@ -46,7 +46,9 @@ export function levelFromScore(score: number): Exclude<RiskLevel, "unknown"> {
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
-// 這些要求就算連結是官方的也要警覺（例如官方連結當幌子，再叫你加 LINE、打電話、匯款）
+// 這些要求就算連結是官方的也要警覺（例如官方連結當幌子，再叫你加 LINE、打電話、匯款）。
+// 「繳費」不在其中：網址全是官方網域時，繳費發生在官方網站或超商，風險在網站本身；
+// 匯款到個人帳戶由 transfer_money 與下面的文字檢查擋下。
 const RISKY_ACTIONS = new Set([
   "add_line",
   "transfer_money",
@@ -55,11 +57,16 @@ const RISKY_ACTIONS = new Set([
   "buy_game_points",
   "download_app",
   "call_number",
-  "pay_fee",
   "invest",
 ]);
+// 特徵抽取可能漏標，原文出現這些字眼也不套用官方安全網
+const RISKY_TEXT = /匯款|轉帳|轉入|ATM|提款機|監管帳戶|安全帳戶|驗證碼|OTP|加.{0,6}(LINE|Line|line|賴)|LINE\s*ID/;
 const OFFICIAL_CAP = 35;
 const CONTRADICTS_OFFICIAL = /非官方|冒用|假冒|偽裝|偽冒|仿冒|假網址|釣魚|縮網址/;
+
+// 自稱換了新號碼／新 LINE：「猜猜我是誰」詐騙常見的第一步（還沒開口借錢），至少「要小心」
+const NEW_CONTACT = /我.{0,8}?(換了?|改了?|新的?)(手機)?(號碼|門號|手機|電話|LINE|Line|line|賴)/;
+const NEW_CONTACT_FLOOR = 45;
 
 export function calibrate(
   raw: JudgeOutput,
@@ -117,6 +124,14 @@ export function calibrate(
     if (score !== before) adjustments.push("網址使用高風險後綴、縮網址或 IP，提高警覺");
   }
 
+  const newContact = NEW_CONTACT.exec(ctx.message);
+  const newContactRaised = newContact !== null && score < NEW_CONTACT_FLOOR;
+  if (newContactRaised) {
+    unknown = false;
+    score = NEW_CONTACT_FLOOR;
+    adjustments.push("對方自稱換了新號碼或新帳號，這是「猜猜我是誰」詐騙常見的第一步");
+  }
+
   // 官方網域安全網：網址全都在品牌／機關的官方網域上，且沒有要求高風險動作 → 分數最多 35
   // （避免把中華電信 cht.tw 這類官方短網址當成冒名；規則只調降，不會讓有轉帳／OTP 要求的訊息變安全）
   const allOfficial =
@@ -124,8 +139,8 @@ export function calibrate(
     ctx.urlChecks.every(
       (u) => u.officialBrand && !u.blacklisted && !u.flags.includes("impersonation") && !u.flags.includes("new_domain"),
     );
-  const riskyAction = (ctx.actions ?? []).some((a) => RISKY_ACTIONS.has(a));
-  const officialCap = allOfficial && !riskyAction && !unknown && score > OFFICIAL_CAP;
+  const riskyAction = (ctx.actions ?? []).some((a) => RISKY_ACTIONS.has(a)) || RISKY_TEXT.test(ctx.message);
+  const officialCap = allOfficial && !riskyAction && !newContact && !unknown && score > OFFICIAL_CAP;
   const hosts = ctx.urlChecks.map((u) => u.host).join("、");
   const brands = [...new Set(ctx.urlChecks.map((u) => u.officialBrand))].join("、");
   if (officialCap) {
@@ -141,12 +156,18 @@ export function calibrate(
   };
   const quotes = new Set<string>();
   const rawReasons = officialCap ? raw.reasons.filter((r) => !CONTRADICTS_OFFICIAL.test(r.text)) : raw.reasons;
-  const reasons: Reason[] = rawReasons.slice(0, officialCap ? 3 : 4).map((r) => {
+  const reasons: Reason[] = rawReasons.slice(0, officialCap || newContactRaised ? 3 : 4).map((r) => {
     const found = r.quote ? verified(r.quote) : null;
     if (found) quotes.add(found);
     return found ? { text: r.text, quote: found } : { text: r.text };
   });
   if (officialCap) reasons.unshift({ text: `網址 ${hosts} 屬於${brands}的官方網域（系統已核對）。` });
+  if (newContactRaised && newContact) {
+    const found = verified(newContact[0]);
+    if (found) quotes.add(found);
+    const text = "自稱換了新號碼或新帳號：詐騙集團常先這樣取得信任，過幾天再以急用為由借錢。";
+    reasons.unshift(found ? { text, quote: found } : { text });
+  }
   for (const q of officialCap ? [] : (ctx.extraQuotes ?? [])) {
     const found = verified(q);
     if (found) quotes.add(found);
@@ -161,11 +182,18 @@ export function calibrate(
         "即使是官方連結，也不要在簡訊連結裡輸入信用卡號或簡訊驗證碼（OTP）",
         "有疑慮可撥官方客服或 165 反詐騙諮詢專線查證",
       ]
-    : raw.advice.filter(Boolean).slice(0, 5);
+    : newContactRaised
+      ? [
+          "先用原本的號碼打回去，或問其他家人，確認是不是本人",
+          "確認之前，先不要存新號碼、不要加新的 LINE",
+          "對方之後若開口借錢或要你匯款，幾乎可以確定是詐騙",
+        ]
+      : raw.advice.filter(Boolean).slice(0, 5);
   if (!advice.some((a) => a.includes("165"))) advice.push("仍有疑慮，請撥 165 反詐騙諮詢專線查證");
 
   let scamType: string = raw.scam_type;
   if (officialCap) scamType = "非詐騙";
+  else if (newContactRaised && (scamType === "非詐騙" || scamType === "無法判斷")) scamType = "假冒親友借錢";
   else if (level === "unknown") scamType = "無法判斷";
   else if (level !== "low" && (scamType === "非詐騙" || scamType === "無法判斷")) scamType = "其他詐騙";
 
@@ -190,10 +218,16 @@ export function calibrate(
     verdict,
     reasons,
     advice,
-    elderSummary: officialCap ? "網址是官方的，大致安全" : raw.elder_summary.trim(),
+    elderSummary: officialCap
+      ? "網址是官方的，大致安全"
+      : newContactRaised
+        ? "先打舊號碼，確認是不是本人"
+        : raw.elder_summary.trim(),
     elderActions: officialCap
       ? ["不放心就從官方App進", "不要給密碼驗證碼", "不確定就打165"]
-      : raw.elder_actions.filter(Boolean).slice(0, 3),
+      : newContactRaised
+        ? ["打舊號碼問本人", "先不要存新號碼", "不確定就打165"]
+        : raw.elder_actions.filter(Boolean).slice(0, 3),
     quotes: [...quotes],
     adjustments,
   };

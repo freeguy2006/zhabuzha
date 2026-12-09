@@ -130,5 +130,63 @@ describe("calibrate", () => {
       const r = calibrate(judgedHigh, { message: msg, urlChecks: [cht, url({})], actions: ["click_link"] });
       expect(r.score).toBe(85);
     });
+
+    const mvdis = url({
+      url: "https://www.mvdis.gov.tw",
+      host: "www.mvdis.gov.tw",
+      registrable: "mvdis.gov.tw",
+      officialBrand: "政府機關",
+    });
+
+    it("官方網站或超商繳費：繳費發生在官方網站上，照樣調降", () => {
+      const fee = "【監理服務網】燃料使用費繳費期限已過，請至 https://www.mvdis.gov.tw 或超商繳納。";
+      const r = calibrate(judgedHigh, { message: fee, urlChecks: [mvdis], actions: ["click_link", "pay_fee"] });
+      expect(r.score).toBe(35);
+      expect(r.level).toBe("low");
+    });
+
+    it("官方連結但原文要求匯款或給驗證碼（就算特徵抽取漏標）：不調降", () => {
+      for (const text of [
+        "燃料費逾期，請至 https://www.mvdis.gov.tw 查詢後匯款至以下帳戶",
+        "燃料費逾期，請至 https://www.mvdis.gov.tw 登入後回傳簡訊驗證碼",
+      ]) {
+        const r = calibrate(judgedHigh, { message: text, urlChecks: [mvdis], actions: ["pay_fee"] });
+        expect(r.score).toBe(85);
+      }
+    });
+  });
+
+  describe("自稱換了新號碼", () => {
+    const msg = "爸，我手機換號碼了，舊的那支壞掉不用了，你先存一下這個新號碼喔。";
+
+    it("AI 判大致安全：提高到要小心，附上打舊號碼確認的建議", () => {
+      const r = calibrate({ ...base, score: 10 }, { message: msg, urlChecks: [] });
+      expect(r.score).toBe(45);
+      expect(r.level).toBe("caution");
+      expect(r.scamType).toBe("假冒親友借錢");
+      expect(r.reasons[0].quote).toContain("換號碼");
+      expect(r.advice[0]).toContain("原本的號碼");
+      expect(r.advice.join("")).toContain("165");
+      expect(r.adjustments.join("")).toContain("新號碼");
+    });
+
+    it("新的 LINE 也算", () => {
+      const r = calibrate({ ...base, score: 10 }, { message: "媽，這是我新的LINE，舊的不用了", urlChecks: [] });
+      expect(r.level).toBe("caution");
+    });
+
+    it("AI 已判高風險：維持原判斷與建議", () => {
+      const high: JudgeOutput = { ...base, level: "high", score: 85, advice: ["不要匯款"] };
+      const r = calibrate(high, { message: `${msg}我急用，先借我五萬`, urlChecks: [] });
+      expect(r.score).toBe(85);
+      expect(r.advice[0]).toBe("不要匯款");
+    });
+
+    it("一般對話不觸發", () => {
+      for (const text of ["我換了新工作，下週請你吃飯", "我明天換位子坐，記得提醒我"]) {
+        const r = calibrate({ ...base, score: 10 }, { message: text, urlChecks: [] });
+        expect(r.score).toBe(10);
+      }
+    });
   });
 });

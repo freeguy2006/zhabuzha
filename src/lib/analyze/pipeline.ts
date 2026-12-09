@@ -1,15 +1,55 @@
 import "server-only";
 import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
-import { callJson, embedQuery, LlmUnavailableError, readScreenshot, type Provider } from "@/lib/llm";
+import {
+  callJson,
+  embedQuery,
+  LlmInvalidOutputError,
+  LlmUnavailableError,
+  readScreenshot,
+  type Provider,
+} from "@/lib/llm";
 import { maskPII } from "@/lib/privacy/pii";
 import type { AnalyzeStep, Report, SimilarCase } from "@/lib/types";
 import { checkUrls } from "@/lib/url/check";
 import { calibrate } from "./calibrate";
 import { extractPrompt, judgePrompt, OCR_SYSTEM } from "./prompts";
-import { featureSchema, judgeSchema, type Features } from "./schemas";
+import { featureSchema, judgeSchema, type Features, type JudgeOutput } from "./schemas";
 
-export class ImageUnavailableError extends Error {}
+export class ImageUnavailableError extends Error {
+  override name = "ImageUnavailableError";
+}
+
+// AI 輸出不符合 schema 時的替代值：特徵留空、判讀為「無法判斷」（規則校正仍照常執行）
+const EMPTY_FEATURES: Features = {
+  claimed_identity: "",
+  channel: "unknown",
+  requested_actions: [],
+  tone: [],
+  money_mentioned: false,
+  suspicious_quotes: [],
+  scam_category_guess: "無法判斷",
+  summary: "",
+};
+const UNKNOWN_JUDGE: JudgeOutput = {
+  level: "unknown",
+  score: 50,
+  scam_type: "無法判斷",
+  verdict: "AI 這次的判讀結果格式有誤，無法判斷",
+  reasons: [],
+  advice: ["請稍後再試一次", "不要點訊息裡的連結、不要回撥訊息裡的電話"],
+  elder_summary: "這次看不出來，請再試一次",
+  elder_actions: ["等一下再試", "先不要點連結", "不確定就打165"],
+};
+
+async function orFallback<T>(p: Promise<{ data: T; provider: Provider }>, fallback: T) {
+  try {
+    return await p;
+  } catch (e) {
+    if (e instanceof LlmInvalidOutputError) return { data: fallback, provider: "gemini" as Provider };
+    throw e;
+  }
+}
 
 export interface AnalyzeInput {
   text: string;
@@ -50,7 +90,7 @@ function ragQuery(f: Features): string {
 }
 
 async function similarCases(f: Features) {
-  if (f.scam_category_guess === "非詐騙") return [];
+  if (f.scam_category_guess === "非詐騙" || f.scam_category_guess === "無法判斷") return [];
   const vector = await embedQuery(ragQuery(f));
   if (!vector) return [];
   const { data, error } = await db().rpc("match_kb_chunks", {
@@ -80,7 +120,7 @@ export async function analyze(
       ].filter(Boolean);
       message = parts.join("\n\n");
     } catch (e) {
-      if (e instanceof LlmUnavailableError) throw new ImageUnavailableError();
+      if (e instanceof LlmUnavailableError || e instanceof LlmInvalidOutputError) throw new ImageUnavailableError();
       throw e;
     }
   }
@@ -93,7 +133,10 @@ export async function analyze(
   // 3. 特徵抽取
   onStep("extract");
   const ex = extractPrompt(message);
-  const featuresRes = await callJson({ model: "extract", ...ex, schema: featureSchema, schemaName: "features" });
+  const featuresRes = await orFallback(
+    callJson({ model: "extract", ...ex, schema: featureSchema, schemaName: "features" }),
+    EMPTY_FEATURES,
+  );
   const features = featuresRes.data;
   const urlChecks = await urlChecksPromise;
 
@@ -106,15 +149,19 @@ export async function analyze(
   const jp = judgePrompt({
     message,
     features,
-    urlChecks: urlChecks.map(({ host, blacklisted, flags, domainAgeDays }) => ({
+    urlChecks: urlChecks.map(({ host, blacklisted, flags, domainAgeDays, officialBrand }) => ({
       host,
       blacklisted,
       flags,
       domainAgeDays,
+      officialBrand,
     })),
     cases: cases.map((c) => ({ title: c.title, content: c.content })),
   });
-  const judged = await callJson({ model: "judge", ...jp, schema: judgeSchema, schemaName: "report" });
+  const judged = await orFallback(
+    callJson({ model: "judge", ...jp, schema: judgeSchema, schemaName: "report" }),
+    UNKNOWN_JUDGE,
+  );
 
   // 6. 規則校正（優先於 AI）
   const cal = calibrate(judged.data, {
