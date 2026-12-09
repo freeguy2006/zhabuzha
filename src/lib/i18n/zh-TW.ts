@@ -115,7 +115,7 @@ export const zhTW = {
   errors: {
     network: "連線失敗，請檢查網路後再試。",
     retry: "再試一次",
-    verifyTimeout: "人機驗證逾時，請重新整理頁面再試。",
+    verifyTimeout: "人機驗證沒有完成，請重新整理頁面再試；若有開廣告阻擋，請先對本站關閉。",
     crashTitle: "頁面發生錯誤",
     crashBody: "很抱歉，系統出了點問題，請重新整理再試。急迫的話請直接撥 165 反詐騙諮詢專線。",
   },

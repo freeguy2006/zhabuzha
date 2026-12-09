@@ -35,14 +35,21 @@ function loadScript() {
   return scriptPromise;
 }
 
+type Waiter = { resolve: (t: string) => void; reject: (e: Error) => void };
+
 export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_props, ref) {
   const box = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const token = useRef<string | null>(null);
-  const waiters = useRef<((t: string) => void)[]>([]);
+  const failed = useRef(false);
+  const waiters = useRef<Waiter[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    const fail = () => {
+      failed.current = true;
+      waiters.current.splice(0).forEach((w) => w.reject(new Error("turnstile failed")));
+    };
     loadScript()
       .then(() => {
         if (cancelled || !box.current || !window.turnstile) return;
@@ -51,15 +58,21 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_props, 
           appearance: "interaction-only",
           language: "zh-tw",
           callback: (tk: string) => {
+            failed.current = false;
             token.current = tk;
-            waiters.current.splice(0).forEach((w) => w(tk));
+            waiters.current.splice(0).forEach((w) => w.resolve(tk));
           },
           "expired-callback": () => {
             token.current = null;
           },
+          // 回傳 true 表示已處理，Turnstile 就不會丟出未攔截的錯誤
+          "error-callback": () => {
+            fail();
+            return true;
+          },
         });
       })
-      .catch(() => {});
+      .catch(fail); // 腳本載不到（離線、被擋）
     return () => {
       cancelled = true;
       if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current);
@@ -69,15 +82,28 @@ export const Turnstile = forwardRef<TurnstileHandle>(function Turnstile(_props, 
   useImperativeHandle(ref, () => ({
     getToken: () =>
       new Promise<string>((resolve, reject) => {
+        const reset = () => {
+          if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
+        };
+        if (failed.current) {
+          // 上次失敗：重設 widget 讓下次可以重試，這次先回報失敗
+          failed.current = false;
+          reset();
+          return reject(new Error("turnstile failed"));
+        }
         const use = (tk: string) => {
           // token 只能用一次：用掉後重設，準備下一次
           token.current = null;
-          if (widgetId.current && window.turnstile) window.turnstile.reset(widgetId.current);
+          reset();
           resolve(tk);
         };
         if (token.current) return use(token.current);
-        waiters.current.push(use);
-        setTimeout(() => reject(new Error("turnstile timeout")), 30000);
+        const waiter: Waiter = { resolve: use, reject };
+        waiters.current.push(waiter);
+        setTimeout(() => {
+          waiters.current = waiters.current.filter((w) => w !== waiter);
+          reject(new Error("turnstile timeout"));
+        }, 30000);
       }),
   }));
 
