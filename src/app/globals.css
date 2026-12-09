@@ -18,6 +18,9 @@ html.elder {
   --brand-soft: #d6e4ec;
 }
 
+/* elder: 只在長輩模式套用的樣式。標題用它把字級換回一般模式的實際大小（使用者驗收意見：標題不用放大） */
+@custom-variant elder (&:where(.elder *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

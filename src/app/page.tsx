@@ -5,7 +5,7 @@ export default function Home() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 space-y-10 px-4 py-8">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-wide text-brand sm:text-4xl">{t.home.title}</h1>
+        <h1 className="text-3xl font-bold tracking-wide text-brand sm:text-4xl elder:text-2xl sm:elder:text-[1.8rem]">{t.home.title}</h1>
         <p className="text-lg leading-relaxed text-muted">{t.app.tagline}</p>
       </div>
 

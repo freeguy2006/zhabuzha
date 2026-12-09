@@ -7,8 +7,9 @@ export function SiteHeader() {
     <header className="border-b border-brand/10 bg-white/80 backdrop-blur">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 text-brand" aria-label={t.nav.home}>
-          <ShieldMark />
-          <span className="text-xl font-bold tracking-wide">{t.app.name}</span>
+          {/* 長輩模式的 1rem = 20px，所以換算回一般模式的 28px 圖示、20px 字 */}
+          <ShieldMark className="h-7 w-7 elder:h-[1.4rem] elder:w-[1.4rem]" />
+          <span className="text-xl font-bold tracking-wide elder:text-base">{t.app.name}</span>
         </Link>
         <ElderToggle />
       </div>

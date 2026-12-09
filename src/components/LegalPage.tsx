@@ -9,7 +9,7 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
         <Link href="/" className="text-sm font-semibold text-brand underline underline-offset-4">
           ← {t.nav.home}
         </Link>
-        <h1 className="text-3xl font-bold text-brand">{doc.title}</h1>
+        <h1 className="text-3xl font-bold text-brand elder:text-2xl">{doc.title}</h1>
         <p className="text-sm text-muted">{doc.updated}</p>
         <p className="text-lg">{doc.intro}</p>
       </div>
