@@ -2,16 +2,22 @@ import "server-only";
 import { createHmac } from "node:crypto";
 import { env } from "@/lib/config";
 import { db } from "@/lib/db";
+import { rateLimitSubject } from "@/lib/security/ip";
 
-// 取得用戶端 IP（Vercel 會設定 x-forwarded-for / x-real-ip）
+// 取得用戶端 IP。Vercel 會覆寫這些標頭（用戶端偽造的值不會傳進來）；x-vercel-forwarded-for 不受前面再加一層代理影響
 export function clientIp(headers: Headers): string {
-  const fwd = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const fwd = (headers.get("x-vercel-forwarded-for") ?? headers.get("x-forwarded-for"))?.split(",")[0]?.trim();
   return fwd || headers.get("x-real-ip") || "unknown";
 }
 
-// IP 一律加鹽 HMAC 後才使用；資料庫裡看不到原始 IP
+// 每日次數的對象（IPv6 以 /64 網段計）一律加鹽 HMAC 後才使用；資料庫裡看不到原始 IP
 export function hashIp(ip: string): string {
-  return createHmac("sha256", env.ipSalt()).update(ip).digest("base64url").slice(0, 32);
+  return createHmac("sha256", env.ipSalt()).update(rateLimitSubject(ip)).digest("base64url").slice(0, 32);
+}
+
+// 追問憑證的簽章金鑰：由 IP_HASH_SALT 衍生，不另設環境變數
+export function chatTokenKey(): Buffer {
+  return createHmac("sha256", env.ipSalt()).update("zbz-chat-token-v1").digest();
 }
 
 export async function verifyTurnstile(token: string | undefined, ip: string): Promise<boolean> {

@@ -156,6 +156,7 @@ export const zhTW = {
     ai_unavailable: "AI 服務暫時忙碌或今日額度已滿，請稍後再試；急迫的話請直接撥 165。",
     internal: "系統發生錯誤，請稍後再試。",
     chatBadRequest: "格式不正確。",
+    chatExpired: "這份報告的追問時間已過，請重新判讀一次再追問。",
     chatPerReport: (n: number) => `每份報告最多追問 ${n} 題。`,
     chatDaily: "今天的追問次數已用完，明天再來；急迫的話請直接撥 165。",
     chatBusy: "AI 服務暫時忙碌，請稍後再試。",

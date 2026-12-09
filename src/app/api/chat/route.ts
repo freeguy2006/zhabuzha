@@ -1,15 +1,19 @@
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
-import { CHAT_SYSTEM } from "@/lib/analyze/prompts";
+import { CHAT_SYSTEM, wrapMessage } from "@/lib/analyze/prompts";
 import { limits } from "@/lib/config";
 import { t } from "@/lib/i18n/zh-TW";
+import { createHash } from "node:crypto";
 import { callText, LlmUnavailableError } from "@/lib/llm";
-import { clientIp, hashIp, takeRateLimit } from "@/lib/security/guard";
+import { verifyChatToken } from "@/lib/security/chat-token";
+import { chatTokenKey, clientIp, hashIp, takeRateLimit } from "@/lib/security/guard";
 
 export const maxDuration = 30;
 
-// 追問：前文（原訊息、報告、對話）只存在使用者瀏覽器，每次一起送來；伺服器不保存
+// 追問：前文（原訊息、報告、對話）只存在使用者瀏覽器，每次一起送來；伺服器不保存。
+// 前文必須附上判讀時簽發的追問憑證（綁定報告摘要），不能自己編一段前文來用。
 const bodySchema = z.object({
+  token: z.string().max(200),
   context: z.object({
     message: z.string().max(limits.textMaxChars * 2),
     verdict: z.string().max(200),
@@ -26,10 +30,15 @@ const bodySchema = z.object({
 export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: t.server.chatBadRequest }, { status: 400 });
-  const { context, history, question } = parsed.data;
+  const { token, context, history, question } = parsed.data;
+  if (!verifyChatToken(chatTokenKey(), token, context)) {
+    return Response.json({ error: t.server.chatExpired }, { status: 403 });
+  }
 
-  const asked = history.filter((m) => m.role === "user").length;
-  if (asked >= limits.chatPerReport) {
+  // 每份報告的題數由伺服器計（以憑證區分），不靠前端送來的對話長度
+  const reportKey = `report:${createHash("sha256").update(token).digest("base64url").slice(0, 32)}`;
+  const perReport = await takeRateLimit("chat", reportKey, limits.chatPerReport);
+  if (!perReport.allowed) {
     return Response.json({ error: t.server.chatPerReport(limits.chatPerReport) }, { status: 429 });
   }
   const rl = await takeRateLimit("chat", hashIp(clientIp(request.headers)), limits.chatPerDay);
@@ -40,9 +49,7 @@ export async function POST(request: Request) {
   const contextText = `【判讀報告】等級：${context.level}；類型：${context.scamType}；結論：${context.verdict}
 理由：${context.reasons.join("；")}
 
-<message>
-${context.message}
-</message>`;
+${wrapMessage(context.message)}`;
 
   try {
     const { text } = await callText(CHAT_SYSTEM, [
@@ -51,7 +58,7 @@ ${context.message}
       ...history,
       { role: "user", content: question },
     ]);
-    return Response.json({ answer: text.trim(), remaining: limits.chatPerReport - asked - 1 });
+    return Response.json({ answer: text.trim(), remaining: Math.max(0, limits.chatPerReport - perReport.count) });
   } catch (e) {
     if (e instanceof LlmUnavailableError) {
       return Response.json({ error: t.server.chatBusy }, { status: 503 });

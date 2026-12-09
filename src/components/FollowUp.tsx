@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { chatContextOf } from "@/lib/chat-context";
 import { t } from "@/lib/i18n/zh-TW";
 import type { ChatMessage, Report } from "@/lib/types";
 
@@ -26,13 +27,8 @@ export function FollowUp({ report }: { report: Report }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          context: {
-            message: report.message.slice(0, 8000),
-            verdict: report.verdict.slice(0, 200),
-            level: report.level,
-            scamType: report.scamType.slice(0, 40),
-            reasons: report.reasons.slice(0, 4).map((r) => r.text.slice(0, 300)),
-          },
+          token: report.chatToken ?? "",
+          context: chatContextOf(report),
           history,
           question: q,
         }),

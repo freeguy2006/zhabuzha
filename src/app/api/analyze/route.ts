@@ -2,11 +2,13 @@ import * as Sentry from "@sentry/nextjs";
 import { after } from "next/server";
 import { z } from "zod";
 import { ImageUnavailableError, analyze } from "@/lib/analyze/pipeline";
+import { chatContextOf } from "@/lib/chat-context";
 import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
 import { t } from "@/lib/i18n/zh-TW";
 import { LlmUnavailableError } from "@/lib/llm";
-import { clientIp, hashIp, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
+import { signChatToken } from "@/lib/security/chat-token";
+import { chatTokenKey, clientIp, hashIp, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
 import type { AnalyzeEvent, ErrorCode } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
         const { report, inputKind } = await analyze({ text, imageDataUrl: image }, (step) =>
           send({ type: "progress", step }),
         );
-        send({ type: "result", report });
+        send({ type: "result", report: { ...report, chatToken: signChatToken(chatTokenKey(), chatContextOf(report)) } });
         recordStats({
           input_kind: inputKind,
           outcome: "ok",
