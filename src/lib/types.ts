@@ -10,6 +10,7 @@ export interface UrlCheck {
   blacklistMatch?: string;
   flags: UrlFlag[];
   domainAgeDays?: number; // RDAP 註冊天數，查不到為 undefined
+  officialBrand?: string; // 網址在該品牌／機關的官方網域上（例：中華電信）
 }
 
 export type UrlFlag =

@@ -117,7 +117,12 @@ export async function analyze(
   const judged = await callJson({ model: "judge", ...jp, schema: judgeSchema, schemaName: "report" });
 
   // 6. 規則校正（優先於 AI）
-  const cal = calibrate(judged.data, { message, urlChecks, extraQuotes: features.suspicious_quotes });
+  const cal = calibrate(judged.data, {
+    message,
+    urlChecks,
+    extraQuotes: features.suspicious_quotes,
+    actions: features.requested_actions,
+  });
 
   const provider: Provider =
     featuresRes.provider === "gemini" || judged.provider === "gemini" ? "gemini" : "groq";

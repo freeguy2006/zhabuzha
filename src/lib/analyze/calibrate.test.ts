@@ -90,4 +90,45 @@ describe("calibrate", () => {
   it("等級由分數決定", () => {
     expect([levelFromScore(70), levelFromScore(69), levelFromScore(39)]).toEqual(["high", "caution", "low"]);
   });
+
+  describe("官方網域安全網", () => {
+    const cht = url({ url: "https://cht.tw/x/b3pqn", host: "cht.tw", registrable: "cht.tw", officialBrand: "中華電信" });
+    const judgedHigh: JudgeOutput = {
+      ...base,
+      level: "high",
+      score: 85,
+      scam_type: "其他詐騙",
+      verdict: "此訊息疑似詐騙，建議勿點連結。",
+      reasons: [
+        { text: "使用縮網址，且網址非官方域名", quote: "https://cht.tw/x/b3pqn" },
+        { text: "以限時領取等語句誘導點擊", quote: "限時領取" },
+      ],
+      advice: ["不要點擊訊息內的任何連結"],
+    };
+    const msg = "親愛的中華電信客戶您好，生日禮限時領取，錯過再等一年→https://cht.tw/x/b3pqn";
+
+    it("只要求點官方連結：分數降到 35、大致安全，移除「非官方」理由與「別點連結」建議", () => {
+      const r = calibrate(judgedHigh, { message: msg, urlChecks: [cht], actions: ["click_link"] });
+      expect(r.score).toBe(35);
+      expect(r.level).toBe("low");
+      expect(r.scamType).toBe("非詐騙");
+      expect(r.reasons.some((x) => x.text.includes("非官方"))).toBe(false);
+      expect(r.reasons[0].text).toContain("中華電信的官方網域");
+      expect(r.advice.join("")).not.toContain("不要點擊");
+      expect(r.adjustments.join("")).toContain("官方網域");
+    });
+
+    it("官方連結但要求加 LINE 或提供驗證碼：不調降", () => {
+      for (const a of ["add_line", "provide_otp"]) {
+        const r = calibrate(judgedHigh, { message: msg, urlChecks: [cht], actions: ["click_link", a] });
+        expect(r.score).toBe(85);
+        expect(r.level).toBe("high");
+      }
+    });
+
+    it("同時有非官方網址：不調降", () => {
+      const r = calibrate(judgedHigh, { message: msg, urlChecks: [cht, url({})], actions: ["click_link"] });
+      expect(r.score).toBe(85);
+    });
+  });
 });

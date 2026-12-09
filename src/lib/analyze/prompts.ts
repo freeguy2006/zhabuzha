@@ -46,7 +46,11 @@ ${INJECTION_GUARD}
 - advice 3～5 點，具體可做的事（例如「不要點連結」「自行開啟官方 App 查詢」「撥 165 查證」）。若可能已受騙，提醒聯絡銀行與報案。
 - elder_summary、elder_actions 給長輩看，越短越好、口語。
 - 你不是官方機關，不要自稱 165 或警察。
-- 參考案例只是輔助，判斷要以訊息本身為主。`,
+- 參考案例只是輔助，判斷要以訊息本身為主。
+官方網域判斷：
+- 網址查證結果中有 officialBrand 的網址，系統已核對它確實在該品牌或機關的官方網域上（例如中華電信官方短網址 cht.tw）。不要說它是假網址、冒名或「非官方網域」。
+- 只要求點官方連結、看活動或領優惠的行銷訊息，通常是 low；但如果同時要求加 LINE、打電話、轉帳、提供驗證碼或個資，仍要依內容判斷。
+- 沒有 officialBrand 的網址，不要自行認定它是官方網域。`,
     user: `<message>
 ${input.message}
 </message>
@@ -54,7 +58,7 @@ ${input.message}
 【特徵抽取結果】
 ${JSON.stringify(input.features)}
 
-【網址查證結果】（blacklisted=在 165 涉詐網站清單；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=縮網址、new_domain=註冊不到 30 天）
+【網址查證結果】（blacklisted=在 165 涉詐網站清單；officialBrand=已核對屬於該品牌或機關的官方網域；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=第三方縮網址、new_domain=註冊不到 30 天）
 ${JSON.stringify(input.urlChecks)}
 
 【相近的 165 案例與手法說明】

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { domainCandidates, extractUrls, registrableDomain } from "./parse";
-import { impersonatedBrand, urlFlags } from "./rules";
+import { impersonatedBrand, officialBrand, urlFlags } from "./rules";
 
 describe("extractUrls", () => {
   it("抓出有協定與無協定的網址，並去掉 www 與結尾標點", () => {
@@ -76,5 +76,32 @@ describe("冒名與可疑規則", () => {
   it("縮網址與 punycode", () => {
     expect(flagsOf("https://bit.ly/3abc")).toContain("shortener");
     expect(flagsOf("http://xn--fiq228c.com")).toContain("punycode");
+  });
+});
+
+describe("官方網域", () => {
+  const first = (s: string) => extractUrls(s)[0];
+
+  it("中華電信官方短網址 cht.tw 不算冒名，且標為官方", () => {
+    const u = first("錯過再等一年→https://cht.tw/x/b3pqn");
+    expect(urlFlags(u)).not.toContain("impersonation");
+    expect(officialBrand(u)).toBe("中華電信");
+  });
+
+  it("仿冒中華電信的網域仍判冒名、不標官方", () => {
+    for (const s of ["https://cht-tw.top/gift", "https://cht.tw.gift-899.com/x"]) {
+      const u = first(s);
+      expect(urlFlags(u)).toContain("impersonation");
+      expect(officialBrand(u)).toBeNull();
+    }
+  });
+
+  it("政府網域標為官方", () => {
+    expect(officialBrand(first("https://www.mvdis.gov.tw/m3-emv-trn/"))).toBe("政府機關");
+  });
+
+  it("任何人都能建立內容的平台（LINE、Google）不當作官方保證", () => {
+    expect(officialBrand(first("https://line.me/ti/p/abc123"))).toBeNull();
+    expect(officialBrand(first("https://forms.google.com/x"))).toBeNull();
   });
 });

@@ -46,9 +46,24 @@ export function levelFromScore(score: number): Exclude<RiskLevel, "unknown"> {
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
 
+// 這些要求就算連結是官方的也要警覺（例如官方連結當幌子，再叫你加 LINE、打電話、匯款）
+const RISKY_ACTIONS = new Set([
+  "add_line",
+  "transfer_money",
+  "provide_otp",
+  "provide_personal_info",
+  "buy_game_points",
+  "download_app",
+  "call_number",
+  "pay_fee",
+  "invest",
+]);
+const OFFICIAL_CAP = 35;
+const CONTRADICTS_OFFICIAL = /非官方|冒用|假冒|偽裝|偽冒|仿冒|假網址|釣魚|縮網址/;
+
 export function calibrate(
   raw: JudgeOutput,
-  ctx: { message: string; urlChecks: UrlCheck[]; extraQuotes?: string[] },
+  ctx: { message: string; urlChecks: UrlCheck[]; extraQuotes?: string[]; actions?: string[] },
 ): Calibrated {
   const adjustments: string[] = [];
   let score = clamp(raw.score);
@@ -102,6 +117,22 @@ export function calibrate(
     if (score !== before) adjustments.push("網址使用高風險後綴、縮網址或 IP，提高警覺");
   }
 
+  // 官方網域安全網：網址全都在品牌／機關的官方網域上，且沒有要求高風險動作 → 分數最多 35
+  // （避免把中華電信 cht.tw 這類官方短網址當成冒名；規則只調降，不會讓有轉帳／OTP 要求的訊息變安全）
+  const allOfficial =
+    ctx.urlChecks.length > 0 &&
+    ctx.urlChecks.every(
+      (u) => u.officialBrand && !u.blacklisted && !u.flags.includes("impersonation") && !u.flags.includes("new_domain"),
+    );
+  const riskyAction = (ctx.actions ?? []).some((a) => RISKY_ACTIONS.has(a));
+  const officialCap = allOfficial && !riskyAction && !unknown && score > OFFICIAL_CAP;
+  const hosts = ctx.urlChecks.map((u) => u.host).join("、");
+  const brands = [...new Set(ctx.urlChecks.map((u) => u.officialBrand))].join("、");
+  if (officialCap) {
+    score = OFFICIAL_CAP;
+    adjustments.push(`網址 ${hosts} 是${brands}的官方網域，訊息也沒有要求轉帳、提供個資或加 LINE，已調降分數`);
+  }
+
   // 引用句驗證：必須出現在原文，且不能長到等於把整段訊息標色
   const maxQuote = Math.max(20, Math.min(100, Math.floor(ctx.message.length * 0.6)));
   const verified = (q: string) => {
@@ -109,12 +140,14 @@ export function calibrate(
     return found && found.length <= maxQuote ? found : null;
   };
   const quotes = new Set<string>();
-  const reasons: Reason[] = raw.reasons.slice(0, 4).map((r) => {
+  const rawReasons = officialCap ? raw.reasons.filter((r) => !CONTRADICTS_OFFICIAL.test(r.text)) : raw.reasons;
+  const reasons: Reason[] = rawReasons.slice(0, officialCap ? 3 : 4).map((r) => {
     const found = r.quote ? verified(r.quote) : null;
     if (found) quotes.add(found);
     return found ? { text: r.text, quote: found } : { text: r.text };
   });
-  for (const q of ctx.extraQuotes ?? []) {
+  if (officialCap) reasons.unshift({ text: `網址 ${hosts} 屬於${brands}的官方網域（系統已核對）。` });
+  for (const q of officialCap ? [] : (ctx.extraQuotes ?? [])) {
     const found = verified(q);
     if (found) quotes.add(found);
   }
@@ -122,11 +155,18 @@ export function calibrate(
   const level: RiskLevel = unknown ? "unknown" : levelFromScore(score);
   if (unknown) score = 50;
 
-  const advice = raw.advice.filter(Boolean).slice(0, 5);
+  const advice = officialCap
+    ? [
+        `這個連結是${brands}的官方網域；若仍不放心，可改從官方 App 或官網自行進入查看`,
+        "即使是官方連結，也不要在簡訊連結裡輸入信用卡號或簡訊驗證碼（OTP）",
+        "有疑慮可撥官方客服或 165 反詐騙諮詢專線查證",
+      ]
+    : raw.advice.filter(Boolean).slice(0, 5);
   if (!advice.some((a) => a.includes("165"))) advice.push("仍有疑慮，請撥 165 反詐騙諮詢專線查證");
 
-  let scamType = raw.scam_type;
-  if (level === "unknown") scamType = "無法判斷";
+  let scamType: string = raw.scam_type;
+  if (officialCap) scamType = "非詐騙";
+  else if (level === "unknown") scamType = "無法判斷";
   else if (level !== "low" && (scamType === "非詐騙" || scamType === "無法判斷")) scamType = "其他詐騙";
 
   // 校正後等級和 AI 原本的結論不同時，改用中性結論避免前後矛盾
@@ -150,8 +190,10 @@ export function calibrate(
     verdict,
     reasons,
     advice,
-    elderSummary: raw.elder_summary.trim(),
-    elderActions: raw.elder_actions.filter(Boolean).slice(0, 3),
+    elderSummary: officialCap ? "網址是官方的，大致安全" : raw.elder_summary.trim(),
+    elderActions: officialCap
+      ? ["不放心就從官方App進", "不要給密碼驗證碼", "不確定就打165"]
+      : raw.elder_actions.filter(Boolean).slice(0, 3),
     quotes: [...quotes],
     adjustments,
   };

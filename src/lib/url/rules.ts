@@ -3,37 +3,55 @@ import type { UrlFlag } from "@/lib/types";
 import type { ParsedUrl } from "./parse";
 
 // 品牌／機關關鍵字 → 官方可註冊網域
-const OFFICIAL: { keywords: string[]; domains: string[] }[] = [
-  { keywords: ["gov"], domains: ["gov.tw"] },
-  { keywords: ["mvdis", "thb", "motc"], domains: ["gov.tw"] },
-  { keywords: ["etax", "ntbt", "mof"], domains: ["gov.tw"] },
-  { keywords: ["nhi"], domains: ["gov.tw"] },
-  { keywords: ["npa", "cib", "police"], domains: ["gov.tw"] },
-  { keywords: ["etc", "fetc"], domains: ["fetc.net.tw"] },
-  { keywords: ["post", "chunghwapost"], domains: ["post.gov.tw"] },
-  { keywords: ["taipower"], domains: ["taipower.com.tw"] },
-  { keywords: ["cht", "hinet", "chunghwa"], domains: ["cht.com.tw", "hinet.net"] },
-  { keywords: ["7-11", "711", "ibon", "myship"], domains: ["7-11.com.tw", "ibon.com.tw", "pcsc.com.tw"] },
-  { keywords: ["familymart", "famiport"], domains: ["family.com.tw"] },
-  { keywords: ["shopee"], domains: ["shopee.tw", "shopee.com"] },
-  { keywords: ["momo"], domains: ["momoshop.com.tw"] },
-  { keywords: ["pchome"], domains: ["pchome.com.tw"] },
-  { keywords: ["ruten"], domains: ["ruten.com.tw"] },
-  { keywords: ["line"], domains: ["line.me", "line.biz", "naver.jp"] },
-  { keywords: ["facebook", "meta", "instagram"], domains: ["facebook.com", "meta.com", "instagram.com", "fb.com"] },
-  { keywords: ["apple", "icloud"], domains: ["apple.com", "icloud.com"] },
-  { keywords: ["google"], domains: ["google.com", "google.com.tw", "goo.gl"] },
-  { keywords: ["paypal"], domains: ["paypal.com"] },
-  { keywords: ["jkos"], domains: ["jkos.com"] },
-  { keywords: ["ctbc"], domains: ["ctbcbank.com"] },
-  { keywords: ["cathay"], domains: ["cathaybk.com.tw", "cathay-ins.com.tw", "cathaysec.com.tw"] },
-  { keywords: ["esun"], domains: ["esunbank.com", "esunbank.com.tw"] },
-  { keywords: ["fubon"], domains: ["fubon.com", "taipeifubon.com.tw"] },
-  { keywords: ["taishin"], domains: ["taishinbank.com.tw"] },
-  { keywords: ["megabank"], domains: ["megabank.com.tw"] },
-  { keywords: ["landbank"], domains: ["landbank.com.tw"] },
-  { keywords: ["firstbank"], domains: ["firstbank.com.tw"] },
-  { keywords: ["sinopac"], domains: ["sinopac.com"] },
+// ugc=true：平台上任何人都能建立帳號或頁面（LINE、Facebook、Google 表單…），網域是真的也不代表內容可信，
+// 所以只用來判斷「冒名」，不當作「官方保證」。
+interface Official {
+  name: string;
+  keywords: string[];
+  domains: string[];
+  ugc?: boolean;
+}
+const OFFICIAL: Official[] = [
+  { name: "政府機關", keywords: ["gov"], domains: ["gov.tw"] },
+  { name: "監理服務網", keywords: ["mvdis", "thb", "motc"], domains: ["gov.tw"] },
+  { name: "財政部", keywords: ["etax", "ntbt", "mof"], domains: ["gov.tw"] },
+  { name: "健保署", keywords: ["nhi"], domains: ["gov.tw"] },
+  { name: "警政署", keywords: ["npa", "cib", "police"], domains: ["gov.tw"] },
+  { name: "遠通電收", keywords: ["etc", "fetc"], domains: ["fetc.net.tw"] },
+  { name: "中華郵政", keywords: ["post", "chunghwapost"], domains: ["post.gov.tw"] },
+  { name: "台電", keywords: ["taipower"], domains: ["taipower.com.tw"] },
+  // 中華電信官方短網址為 cht.tw/x/…（另有 emome.net、hamimall.com.tw）
+  {
+    name: "中華電信",
+    keywords: ["cht", "hinet", "chunghwa", "emome", "hami", "hamimall"],
+    domains: ["cht.com.tw", "cht.tw", "hinet.net", "emome.net", "hamimall.com.tw"],
+  },
+  { name: "7-ELEVEN", keywords: ["7-11", "711", "ibon", "myship"], domains: ["7-11.com.tw", "ibon.com.tw", "pcsc.com.tw"] },
+  { name: "全家", keywords: ["familymart", "famiport"], domains: ["family.com.tw"] },
+  { name: "蝦皮", keywords: ["shopee"], domains: ["shopee.tw", "shopee.com"] },
+  { name: "momo", keywords: ["momo"], domains: ["momoshop.com.tw"] },
+  { name: "PChome", keywords: ["pchome"], domains: ["pchome.com.tw"] },
+  { name: "露天", keywords: ["ruten"], domains: ["ruten.com.tw"] },
+  { name: "LINE", keywords: ["line"], domains: ["line.me", "line.biz", "naver.jp", "lin.ee"], ugc: true },
+  {
+    name: "Meta",
+    keywords: ["facebook", "meta", "instagram"],
+    domains: ["facebook.com", "meta.com", "instagram.com", "fb.com"],
+    ugc: true,
+  },
+  { name: "Apple", keywords: ["apple", "icloud"], domains: ["apple.com", "icloud.com"], ugc: true },
+  { name: "Google", keywords: ["google"], domains: ["google.com", "google.com.tw", "goo.gl"], ugc: true },
+  { name: "PayPal", keywords: ["paypal"], domains: ["paypal.com"], ugc: true },
+  { name: "街口支付", keywords: ["jkos"], domains: ["jkos.com"] },
+  { name: "中國信託", keywords: ["ctbc"], domains: ["ctbcbank.com"] },
+  { name: "國泰", keywords: ["cathay"], domains: ["cathaybk.com.tw", "cathay-ins.com.tw", "cathaysec.com.tw"] },
+  { name: "玉山銀行", keywords: ["esun"], domains: ["esunbank.com", "esunbank.com.tw"] },
+  { name: "富邦", keywords: ["fubon"], domains: ["fubon.com", "taipeifubon.com.tw"] },
+  { name: "台新銀行", keywords: ["taishin"], domains: ["taishinbank.com.tw"] },
+  { name: "兆豐銀行", keywords: ["megabank"], domains: ["megabank.com.tw"] },
+  { name: "土地銀行", keywords: ["landbank"], domains: ["landbank.com.tw"] },
+  { name: "第一銀行", keywords: ["firstbank"], domains: ["firstbank.com.tw"] },
+  { name: "永豐銀行", keywords: ["sinopac"], domains: ["sinopac.com"] },
 ];
 
 const SUSPICIOUS_TLDS = new Set([
@@ -62,10 +80,21 @@ export function impersonatedBrand(p: ParsedUrl): string | null {
         : tokens.some((t) => t === k || (k.length >= 5 && t.includes(k))),
     );
     if (!hit) continue;
-    const official = o.domains.some((d) => p.registrable === d || p.host === d || p.host.endsWith(`.${d}`));
-    if (!official) return o.keywords[0];
+    if (!isOn(p, o.domains)) return o.keywords[0];
   }
   return null;
+}
+
+function isOn(p: ParsedUrl, domains: string[]) {
+  return domains.some((d) => p.registrable === d || p.host === d || p.host.endsWith(`.${d}`));
+}
+
+// 網址確實在某品牌／機關的官方網域上（排除任何人都能建立內容的平台），回傳名稱
+export function officialBrand(p: ParsedUrl): string | null {
+  if (p.isIp) return null;
+  if (p.host.split(".").some((l) => l.startsWith("xn--"))) return null;
+  const hit = OFFICIAL.find((o) => !o.ugc && isOn(p, o.domains));
+  return hit ? hit.name : null;
 }
 
 export function urlFlags(p: ParsedUrl): UrlFlag[] {

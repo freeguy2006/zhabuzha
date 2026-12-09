@@ -3,7 +3,7 @@ import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
 import type { UrlCheck } from "@/lib/types";
 import { domainCandidates, extractUrls } from "./parse";
-import { urlFlags } from "./rules";
+import { officialBrand, urlFlags } from "./rules";
 
 // 只查 165 黑名單與 RDAP 註冊資料；絕不連線到可疑網址本身
 export async function checkUrls(text: string): Promise<UrlCheck[]> {
@@ -33,6 +33,7 @@ export async function checkUrls(text: string): Promise<UrlCheck[]> {
       blacklistMatch: match,
       flags,
       domainAgeDays: age,
+      officialBrand: officialBrand(p) ?? undefined,
     };
   });
 }
