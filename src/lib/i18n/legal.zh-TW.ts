@@ -48,8 +48,7 @@ export const privacyDoc: LegalDoc = {
       heading: "協助處理資料的第三方服務",
       body: [
         [
-          "Groq（美國）：主要的 AI 服務，處理訊息文字與截圖。依 Groq 公開文件，推論資料原則上不保留，也不用於訓練模型。",
-          "Google Gemini（美國）：Groq 忙碌、額度用完或回覆格式有誤時作為備援。免費版 API 的輸入可能被 Google 用於改善其產品並由人員審閱，因此送出前會先遮蔽電話、身分證字號、銀行帳號、卡號與 Email，而且截圖一律不送 Gemini。",
+          "Google Gemini（美國）：本站使用的 AI 服務，負責讀取截圖、分析與判讀訊息、回答追問。本站使用免費版 API，Google 可能將輸入用於改善其產品並由人員審閱。因此文字送出前會先遮蔽電話、身分證字號、銀行帳號、卡號與 Email；截圖無法遮蔽，會以原圖送出，請先裁掉姓名、電話等個資再上傳。",
           "Google 文字向量服務：比對相似詐騙手法時，會把 AI 整理出的訊息特徵（例如「自稱監理站、要求點連結」，已遮蔽個資，不是原文）送去轉成搜尋用的向量。",
           "Cloudflare Turnstile：人機驗證，會處理瀏覽器與裝置的技術資訊以判斷是否為機器人。",
           "Supabase（日本東京）：資料庫，只存放上述 IP 雜湊值、匿名統計，以及 165 公開資料。",
@@ -150,7 +149,7 @@ export const aboutDoc: LegalDoc = {
     {
       heading: "使用的 AI",
       body: [
-        "Groq 提供的 Qwen（讀截圖）與 gpt-oss（分析與判讀）；Groq 忙碌或無法使用時以 Google Gemini 備援（只送遮蔽個資後的文字）。向量搜尋使用 Google 的文字向量模型。",
+        "Google Gemini（gemini-flash-lite）：讀取截圖、分析與判讀、回答追問；文字送出前會先遮蔽個資。向量搜尋使用 Google 的文字向量模型。",
       ],
     },
     {

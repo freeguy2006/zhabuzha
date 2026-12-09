@@ -8,8 +8,7 @@ function required(name: string): string {
 }
 
 export const env = {
-  groqKey: () => required("GROQ_API_KEY"),
-  geminiKey: () => process.env.GEMINI_API_KEY ?? "",
+  geminiKey: () => required("GEMINI_API_KEY"),
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseSecret: () => required("SUPABASE_SECRET_KEY"),
   ipSalt: () => required("IP_HASH_SALT"),
@@ -22,11 +21,12 @@ export const env = {
   },
 };
 
+// 全部使用 Google Gemini（免費版）。flash-lite 速度快（一次判讀約 3 秒），評測 23/24
 export const models = {
-  vision: "qwen/qwen3.8-27b", // Groq：讀截圖
-  extract: "openai/gpt-oss-20b", // Groq：特徵抽取（額度與 120b 分開計）
-  judge: "openai/gpt-oss-120b", // Groq：最終判讀、追問
-  fallback: "gemini-flash-lite-latest", // Gemini 備援（只送遮蔽後文字）
+  vision: "gemini-flash-lite-latest", // 讀截圖
+  extract: "gemini-flash-lite-latest", // 特徵抽取
+  judge: "gemini-flash-lite-latest", // 最終判讀
+  chat: "gemini-flash-lite-latest", // 追問
   embed: "gemini-embedding-2",
 } as const;
 

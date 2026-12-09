@@ -107,7 +107,7 @@ export async function analyze(
   input: AnalyzeInput,
   onStep: (step: AnalyzeStep) => void,
 ): Promise<{ report: Report; inputKind: "text" | "image" | "url" | "mixed" }> {
-  // 1. 讀截圖（只用 Groq；失敗不送 Gemini）
+  // 1. 讀截圖（Gemini；截圖無法遮蔽個資，介面上已提醒使用者先裁掉）
   let message = input.text.trim();
   if (input.imageDataUrl) {
     onStep("ocr");
@@ -171,8 +171,7 @@ export async function analyze(
     actions: features.requested_actions,
   });
 
-  const provider: Provider =
-    featuresRes.provider === "gemini" || judged.provider === "gemini" ? "gemini" : "groq";
+  const provider: Provider = judged.provider;
   const similar: SimilarCase[] = cases.map((c) => ({
     title: c.title,
     source: c.url?.includes("data.gov.tw") ? "165 闢謠專區" : "詐騙手法知識卡",

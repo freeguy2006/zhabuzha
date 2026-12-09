@@ -45,7 +45,7 @@ export interface Report {
   message: string; // 判讀所依據的完整文字（使用者輸入＋截圖抄寫），只回給前端顯示，不落地
   urlChecks: UrlCheck[];
   similarCases: SimilarCase[];
-  provider: "groq" | "gemini";
+  provider: "gemini";
   adjustments: string[]; // 規則校正紀錄（給使用者看「為什麼分數被調高」）
 }
 
@@ -60,7 +60,7 @@ export type ErrorCode =
   | "invalid_input"
   | "turnstile_failed"
   | "rate_limited"
-  | "image_unavailable" // Groq 讀圖失敗，且截圖不送 Gemini
+  | "image_unavailable" // 讀截圖的 AI 服務失敗
   | "ai_unavailable"
   | "internal";
 

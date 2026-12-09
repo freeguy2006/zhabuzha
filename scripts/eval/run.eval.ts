@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 import { analyze } from "@/lib/analyze/pipeline";
 import type { RiskLevel } from "@/lib/types";
 
@@ -14,8 +14,8 @@ interface Case {
 const data = JSON.parse(readFileSync("data/eval/cases.json", "utf-8")) as { cases: Case[] };
 const only = process.env.EVAL_IDS?.split(",").map((s) => s.trim());
 const cases = only ? data.cases.filter((c) => only.includes(c.id)) : data.cases;
-// Groq 免費版 gpt-oss-120b 每分鐘 8000 tokens，一則約 3000～4000 tokens，所以每則間隔 30 秒
-const GAP_MS = Number(process.env.EVAL_GAP_MS ?? 30_000);
+// Gemini 免費版每分鐘約 15 次請求，一則 2 次（特徵抽取＋判讀），所以每則間隔 8 秒
+const GAP_MS = Number(process.env.EVAL_GAP_MS ?? 8_000);
 
 const LABEL: Record<RiskLevel, string> = { high: "高風險", caution: "要小心", low: "大致安全", unknown: "無法判斷" };
 
@@ -26,30 +26,24 @@ function verdictOf(expected: Case["expected"], level: RiskLevel): "通過" | "�
 }
 
 test("詐不詐評測", async () => {
-  // vitest 不會印出通過測試的 console 輸出：攔截「groq fallback」記錄，存進每題結果（只有狀態碼與錯誤代碼）
-  let fallbacks: string[] = [];
-  vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => {
-    if (args[0] === "groq fallback:") fallbacks.push(String(args[1]));
-  });
   const rows: string[] = [];
   const results: unknown[] = [];
   for (const [i, c] of cases.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, GAP_MS));
     const started = Date.now();
-    fallbacks = [];
     try {
       const { report } = await analyze({ text: c.text }, () => {});
       const v = verdictOf(c.expected, report.level);
       const line = `| ${c.id} | ${c.group} | ${c.expected === "scam" ? "危險" : "安全"} | ${LABEL[report.level]} ${report.score} | ${v} | ${report.scamType} | ${report.provider} | ${((Date.now() - started) / 1000).toFixed(1)}s |`;
       rows.push(line);
-      results.push({ ...c, level: report.level, score: report.score, scamType: report.scamType, verdict: report.verdict, reasons: report.reasons.map((r) => r.text), adjustments: report.adjustments, provider: report.provider, fallbacks, result: v });
+      results.push({ ...c, level: report.level, score: report.score, scamType: report.scamType, verdict: report.verdict, reasons: report.reasons.map((r) => r.text), adjustments: report.adjustments, provider: report.provider, result: v });
       console.log(`${c.id} ${v} ${LABEL[report.level]} ${report.score} ${report.provider}`);
     } catch (e) {
       // 評測案例是改寫過的範例訊息（沒有真實個資），可以記下錯誤內容方便除錯
       const name = e instanceof Error ? e.name : "unknown";
       const message = e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200);
       rows.push(`| ${c.id} | ${c.group} | ${c.expected === "scam" ? "危險" : "安全"} | 錯誤（${name}） | 錯誤 | - | - | - |`);
-      results.push({ ...c, error: name, message, fallbacks, result: "錯誤" });
+      results.push({ ...c, error: name, message, result: "錯誤" });
       console.log(`${c.id} 錯誤 ${name}: ${message}`);
     }
   }
@@ -71,9 +65,8 @@ test("詐不詐評測", async () => {
 ${rows.join("\n")}
 `;
   mkdirSync("docs/eval", { recursive: true });
-  // 只跑部分題目（EVAL_IDS）或強制走 Gemini 備援（LLM_FORCE_GEMINI=1）時另存，不覆蓋完整結果
-  const gemini = process.env.LLM_FORCE_GEMINI === "1";
-  const file = `docs/eval/${day}${gemini ? "-gemini" : ""}${only ? "-partial" : ""}`;
+  // 只跑部分題目（EVAL_IDS）時另存，不覆蓋完整結果
+  const file = `docs/eval/${day}${only ? "-partial" : ""}`;
   writeFileSync(`${file}.md`, md);
   writeFileSync(`${file}.json`, JSON.stringify(results, null, 2));
   console.log(md);

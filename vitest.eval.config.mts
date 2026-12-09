@@ -2,9 +2,9 @@ import { fileURLToPath } from "node:url";
 import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
-// 評測：直接呼叫判讀流程（不經 API、不佔每日次數、不寫統計），會真的呼叫 Groq／Gemini。
-// 執行：npm run eval；只跑部分案例：EVAL_IDS=E1,F4 npm run eval；強制走 Gemini 備援：LLM_FORCE_GEMINI=1
-// 注意：一輪約用掉 Groq gpt-oss-120b 免費每日額度的一半，和正式站共用，一天最多跑一輪。
+// 評測：直接呼叫判讀流程（不經 API、不佔每日次數、不寫統計），會真的呼叫 Gemini。
+// 執行：npm run eval；只跑部分案例：EVAL_IDS=E1,F4 npm run eval
+// 一輪約 50 次 Gemini 請求，和正式站共用免費額度。
 export default defineConfig({
   resolve: {
     alias: {

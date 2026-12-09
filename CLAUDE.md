@@ -8,14 +8,14 @@
 ## 技術
 - Next.js 16（App Router、TypeScript、Tailwind CSS 4），部署在 Vercel。
 - Supabase：Postgres（含 pgvector）、Auth、RLS。資料表變更一律寫 migration。
-- AI：Groq 為主（`qwen/qwen3.8-27b` 讀截圖、`openai/gpt-oss-120b` 判讀）；Groq 回 429／5xx 才改用 Gemini 免費版。
+- AI：全部使用 Google Gemini 免費版（`gemini-flash-lite-latest` 讀截圖、判讀、追問；`gemini-embedding-2` 向量）。2026-12-09 使用者決定不再使用 Groq。
 - 所有 AI 呼叫都經過 `src/lib/llm/` 的統一介面，換模型只改設定。
 - 崩潰監控用 Sentry。
 
 ## 隱私（不可違反）
 - 訪客的訊息原文與截圖**只在記憶體處理，不寫入資料庫、不寫進 log、不送 Sentry**。
 - 只有 `usage_stats` 這種無個資統計可以落地；IP 一律先加鹽雜湊才存。
-- 送 Gemini 前必須先遮蔽個資（電話、身分證字號、銀行帳號、Email）；**截圖不送 Gemini**。
+- 文字送 Gemini 前必須先遮蔽個資（電話、身分證字號、銀行帳號、Email）。截圖無法遮蔽，會原圖送 Gemini（使用者已決定）：介面上必須提醒「先裁掉個資」，隱私權政策必須揭露。
 - 登入者只存報告（等級、分數、類型、理由、建議、遮蔽後可疑句），不存原文。
 - 系統**絕不主動連線到使用者提供的可疑網址**（防 SSRF 與惡意內容），只查黑名單、規則、RDAP。
 

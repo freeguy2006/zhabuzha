@@ -129,7 +129,6 @@ function FullReport({ report }: { report: Report }) {
           <p className="text-sm">
             <span className="text-muted">{t.report.type}：</span>
             <span className="font-semibold">{report.scamType}</span>
-            {report.provider === "gemini" && <span className="ml-2 text-muted">{t.report.provider.gemini}</span>}
           </p>
         </div>
       </div>

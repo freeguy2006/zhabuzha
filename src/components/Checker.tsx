@@ -187,7 +187,10 @@ export function Checker() {
             <div className="mx-4 mb-2 flex items-center gap-3 rounded-xl bg-brand-soft p-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- 本機 data URL 預覽，不需要最佳化 */}
               <img src={image} alt={t.input.imageAttached} className="h-16 w-16 rounded-lg object-cover" />
-              <span className="flex-1 text-sm font-medium text-brand">{t.input.imageAttached}</span>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-brand">{t.input.imageAttached}</p>
+                <p className="text-xs text-muted">{t.input.imageNotice}</p>
+              </div>
               <button
                 type="button"
                 disabled={running}
