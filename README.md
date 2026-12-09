@@ -33,7 +33,7 @@ npm run dev
 以上資料依「政府資料開放授權條款－第 1 版」使用。
 
 - Cofacts 真的假的開放資料（Hugging Face：Cofacts/line-msg-fact-check-tw）：本編輯資料取自「Cofacts 真的假的」訊息回報機器人與查證協作社群，採 CC BY-SA 4.0 授權提供。若欲補充資訊請訪問 Cofacts LINE bot https://line.me/ti/p/@cofacts 。
-  本專案只從中整理出「社群回報號碼表」（號碼、出現次數、文章編號），存在資料庫、不放進 repo；整理後的號碼表同樣以 CC BY-SA 4.0 授權。匯入方式見 `scripts/import-cofacts-phones.mjs`。本專案與 Cofacts 沒有合作關係。
+  本專案只從中整理出「社群回報號碼表」（詐騙方的手機與國外號碼、出現次數、文章編號；不收市話與受害者欄位的號碼），存在資料庫、不放進 repo；整理後的號碼表同樣以 CC BY-SA 4.0 授權。匯入方式見 `scripts/import-cofacts-phones.mjs`。本專案與 Cofacts 沒有合作關係。
 
 ## 授權
 

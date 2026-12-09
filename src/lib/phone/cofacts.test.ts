@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createCofactsAggregator, createCsvParser, createCsvRecordParser } from "./cofacts";
-import { extractPhones } from "./parse";
+import { createCofactsAggregator, createCsvParser, createCsvRecordParser, judgeOccurrence, plausibleForeign } from "./cofacts";
+import { findPhones } from "./parse";
 
 function parseAll(chunks: string[]) {
   const rows: string[][] = [];
@@ -68,13 +68,20 @@ describe("createCofactsAggregator", () => {
     createdAt,
   });
 
+  const rumorOnly = (texts: Record<string, string>) => {
+    const agg = createCofactsAggregator({ find: findPhones });
+    for (const id of Object.keys(texts)) agg.addArticleReply(reply(id, "RUMOR"));
+    for (const [id, text] of Object.entries(texts)) agg.addArticle(article(id, text));
+    return agg.result().map((r) => r.digits);
+  };
+
   it("統計號碼出現在幾則不實回報，保留最近的文章編號", () => {
-    const agg = createCofactsAggregator({ extract: extractPhones });
+    const agg = createCofactsAggregator({ find: findPhones });
     for (const id of ["a1", "a2", "a3", "a4"]) agg.addArticleReply(reply(id, "RUMOR"));
     agg.addArticle(article("a1", "穩賺不賠，加我 0912-345-678", "2026-01-01T00:00:00Z"));
-    agg.addArticle(article("a2", "飆股老師 0912345678", "2026-03-01T00:00:00Z"));
-    agg.addArticle(article("a3", "保證獲利 0912 345 678", "2026-02-01T00:00:00Z"));
-    agg.addArticle(article("a4", "包裹待領 0912345678", "2025-12-01T00:00:00Z"));
+    agg.addArticle(article("a2", "飆股老師專線 0912345678", "2026-03-01T00:00:00Z"));
+    agg.addArticle(article("a3", "保證獲利，加賴 0912 345 678", "2026-02-01T00:00:00Z"));
+    agg.addArticle(article("a4", "+886 912-345-678 > 訊息 包裹待領", "2025-12-01T00:00:00Z"));
     expect(agg.result()).toEqual([
       {
         digits: "0912345678",
@@ -87,42 +94,87 @@ describe("createCofactsAggregator", () => {
     ]);
   });
 
-  it("出現在正確訊息的次數不少於不實訊息時不收（例如被引用的真客服）", () => {
-    const agg = createCofactsAggregator({ extract: extractPhones });
+  it("受害者欄位的號碼不收（假傳票的被告人、假訂單的收件人、借款表單）", () => {
+    expect(
+      rumorOnly({
+        a1: "訴訟警告 被告人：王小明 被告人電話：0912345678 請洽 0987654321 林專員",
+        a2: "訂單成立 收件人電話:0933111222 地址:台北市",
+        a3: "1.借款人姓名:林小美 2.聯絡電話:0955111222",
+        a4: "兌獎手機門號: 0966111222 兌獎姓名:張小華",
+        a5: "已匯款會員帳\n號:x123x與0977111222 是否已送件",
+      }),
+    ).toEqual(["0987654321"]);
+  });
+
+  it("手機要有聯絡字眼或是截圖裡的發訊者，沒有前後文的不收", () => {
+    expect(
+      rumorOnly({
+        a1: "包裹待領 0912345678 請點連結",
+        a2: "垃圾內容 正在與 0905 469 541 互傳訊息",
+        a3: "要儲存 0916480974 嗎？",
+      }),
+    ).toEqual(["0905469541", "0916480974"]);
+  });
+
+  it("市話、免付費、特殊號碼不收（常是被冒用的真客服）", () => {
+    expect(rumorOnly({ a1: "台新銀行客服專線:02-2655-3355，或撥 0800-123-456、+165" })).toEqual([]);
+  });
+
+  it("國外號碼：長度合理才收（截圖截斷、黏到後面數字的不收）", () => {
+    expect(
+      rumorOnly({
+        a1: "15:37 +60 11 1774 1216 > 加入並分享",
+        a2: "+1 (573) 401-0318 000 今天",
+        a3: "LINE < +33 6 03 71 86 ...",
+      }),
+    ).toEqual(["+601117741216"]);
+    expect(plausibleForeign("+15734010318")).toBe(true);
+    expect(plausibleForeign("+336037186")).toBe(false);
+  });
+
+  it("出現在正確訊息（不限分類）的次數不少於不實訊息時不收", () => {
+    const agg = createCofactsAggregator({ find: findPhones, categoryIds: new Set(["scam"]) });
+    agg.addArticleCategory({ articleId: "r1", categoryId: "scam", status: "NORMAL" });
+    agg.addArticleCategory({ articleId: "n1", categoryId: "other", status: "NORMAL" });
     agg.addArticleReply(reply("r1", "RUMOR"));
     agg.addArticleReply(reply("n1", "NOT_RUMOR"));
-    agg.addArticle(article("r1", "接到 02-2345-6789 千萬別接"));
-    agg.addArticle(article("n1", "客服電話 02-2345-6789"));
+    agg.addArticle(article("r1", "請洽 0912-111-222 王專員"));
+    agg.addArticle(article("n1", "里長服務電話 0912111222"));
     expect(agg.result()).toEqual([]);
   });
 
-  it("免付費、特殊號碼不收；已刪除或被讀者否定的查核不算", () => {
-    const agg = createCofactsAggregator({ extract: extractPhones });
-    agg.addArticleReply(reply("a1", "RUMOR"));
+  it("已刪除或被讀者否定的查核不算", () => {
+    const agg = createCofactsAggregator({ find: findPhones });
     agg.addArticleReply(reply("a2", "RUMOR", { status: "DELETED" }));
     agg.addArticleReply(reply("a3", "RUMOR", { negativeFeedbackCount: "3", positiveFeedbackCount: "1" }));
-    agg.addArticle(article("a1", "客服 0800-123-456，或撥 +165"));
-    agg.addArticle(article("a2", "0911111111"));
-    agg.addArticle(article("a3", "0922222222"));
+    agg.addArticle(article("a2", "請洽 0911111111"));
+    agg.addArticle(article("a3", "請洽 0922222222"));
     expect(agg.result()).toEqual([]);
   });
 
   it("號碼太多的訊息（專線一覽表）整則略過", () => {
-    const agg = createCofactsAggregator({ extract: extractPhones });
+    const agg = createCofactsAggregator({ find: findPhones });
     agg.addArticleReply(reply("a1", "RUMOR"));
-    agg.addArticle(article("a1", "0911111111 0922222222 0933333333 0944444444 0955555555 0966666666"));
+    agg.addArticle(article("a1", "請洽 0911111111 0922222222 0933333333 0944444444 0955555555 0966666666"));
     expect(agg.result()).toEqual([]);
     expect(agg.stats().skippedLists).toBe(1);
   });
 
-  it("有指定分類時只採計該分類的文章", () => {
-    const agg = createCofactsAggregator({ extract: extractPhones, categoryIds: new Set(["scam"]) });
+  it("有指定分類時只採計該分類的不實回報", () => {
+    const agg = createCofactsAggregator({ find: findPhones, categoryIds: new Set(["scam"]) });
     agg.addArticleCategory({ articleId: "a1", categoryId: "scam", status: "NORMAL" });
     agg.addArticleCategory({ articleId: "a2", categoryId: "health", status: "NORMAL" });
     agg.addArticleReply(reply("a1", "RUMOR"));
     agg.addArticleReply(reply("a2", "RUMOR"));
-    agg.addArticle(article("a1", "投資群組 0911111111"));
-    agg.addArticle(article("a2", "喝這個治百病 0922222222"));
+    agg.addArticle(article("a1", "投資群組請洽 0911111111"));
+    agg.addArticle(article("a2", "喝這個治百病請洽 0922222222"));
     expect(agg.result().map((r) => r.digits)).toEqual(["0911111111"]);
+  });
+
+  it("judgeOccurrence 回報略過原因", () => {
+    const t = "被告人電話：0912345678";
+    expect(judgeOccurrence(t, findPhones(t)[0])).toBe("victim");
+    const u = "專線 02-2655-3355";
+    expect(judgeOccurrence(u, findPhones(u)[0])).toBe("kind");
   });
 });

@@ -22,6 +22,21 @@ describe("classify", () => {
     expect(classify("037-123456")).toMatchObject({ digits: "037123456", kind: "landline" });
   });
 
+  it("市話長度要符合區碼：02 是 10 碼，04 是 9～10 碼，其他 9 碼", () => {
+    expect(classify("049-2345678")).toMatchObject({ digits: "0492345678", kind: "landline" });
+    expect(classify("04-723-4567")).toMatchObject({ digits: "047234567", kind: "landline" });
+    expect(classify("089-123456")).toMatchObject({ digits: "089123456", kind: "landline" });
+    expect(classify("07-123-4567")).toMatchObject({ digits: "071234567", kind: "landline" });
+    expect(classify("02-234-5678")).toBeNull(); // 台北已是 8 碼
+    expect(classify("0691063550")).toBeNull(); // 公文字號，06 只有 7 碼
+    expect(classify("05-2673-9640")).toBeNull();
+  });
+
+  it("「+0912…」把 + 當連接符號：當國內手機，不是國外號碼", () => {
+    expect(classify("+0977440310")).toMatchObject({ digits: "0977440310", kind: "mobile" });
+    expect(extractPhones("截圖+王小明+0912345678+住中壢").map((p) => p.digits)).toEqual(["0912345678"]);
+  });
+
   it("+886 加市話：境外偽裝成國內市話", () => {
     expect(classify("+886-2-2745-8080")).toMatchObject({
       digits: "0227458080",

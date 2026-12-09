@@ -109,7 +109,7 @@ export const zhTW = {
       community_reported: "Cofacts 社群回報過",
     },
     phoneReports: (n: number) =>
-      `這個號碼出現在 ${n} 則被 Cofacts 社群查核為「含有不實訊息」的回報中。不實的可能是訊息內容，不一定是號碼本身，請點下面的查核看看。`,
+      `這個號碼出現在 ${n} 則被 Cofacts 社群查核為「含有不實訊息」的回報中，看起來是訊息要你聯絡的號碼或發訊號碼。號碼也可能是被盜用的，請點下面的查核看看。`,
     phoneReportLink: (i: number) => `Cofacts 查核 ${i}`,
     cofactsAttribution: "本編輯資料取自「Cofacts 真的假的」訊息回報機器人與查證協作社群，採 CC BY-SA 4.0 授權提供。若欲補充資訊請訪問 Cofacts LINE bot",
     cofactsNotEndorsed: "本站與 Cofacts 沒有合作關係，Cofacts 不為本站的判讀背書。",

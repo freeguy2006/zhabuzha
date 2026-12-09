@@ -13,13 +13,14 @@
 //
 // 可重複執行：同一支號碼會更新次數；已被設為 hidden（當事人申請移除）的號碼不會被改回來。
 // 只存號碼、次數、Cofacts 文章編號與日期，不存任何訊息原文。
+// 只收「詐騙方」的手機與國外號碼（規則見 src/lib/phone/cofacts.ts 開頭說明），不收市話與受害者欄位的號碼。
 
 import { spawn } from "node:child_process";
 import { createReadStream, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { createCofactsAggregator, createCsvRecordParser } from "../src/lib/phone/cofacts.ts";
-import { extractPhones } from "../src/lib/phone/parse.ts";
+import { findPhones } from "../src/lib/phone/parse.ts";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -73,7 +74,7 @@ async function main() {
   const categoryIds = picked.length > 0 ? new Set(picked.map((c) => c.id)) : undefined;
   console.log(categoryIds ? `只採計分類：${picked.map((c) => c.title).join("、")}` : "沒有符合的分類，採計全部文章");
 
-  const agg = createCofactsAggregator({ extract: extractPhones, categoryIds });
+  const agg = createCofactsAggregator({ find: findPhones, categoryIds });
   if (categoryIds) await readCsv("article_categories", (r) => agg.addArticleCategory(r));
   await readCsv("article_replies", (r) => agg.addArticleReply(r));
   await readCsv("articles", (r) => agg.addArticle(r));
@@ -86,6 +87,8 @@ async function main() {
       `；含號碼並採計 ${s.articlesUsed.toLocaleString()} 則，略過號碼清單 ${s.skippedLists} 則`,
   );
   const byKind = rows.reduce((m, r) => ((m[r.kind] = (m[r.kind] ?? 0) + 1), m), {});
+  const d = s.dropped;
+  console.log(`略過的號碼（次）：市話等不收 ${d.kind}、受害者欄位 ${d.victim}、手機沒有聯絡字眼 ${d.no_cue}、國外號碼長度不對 ${d.length}`);
   console.log(`號碼 ${rows.length.toLocaleString()} 支：${JSON.stringify(byKind)}`);
   console.log(`出現 2 則以上：${rows.filter((r) => r.rumor_count >= 2).length.toLocaleString()} 支`);
 

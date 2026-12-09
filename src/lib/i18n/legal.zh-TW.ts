@@ -9,7 +9,7 @@ export interface LegalDoc {
 }
 
 const CONTACT = "zhabuzha.app@gmail.com";
-const UPDATED = "最後更新：2026 年 12 月 9 日";
+const UPDATED = "最後更新：2026 年 12 月 10 日";
 
 export const privacyDoc: LegalDoc = {
   title: "隱私權政策",
@@ -48,7 +48,7 @@ export const privacyDoc: LegalDoc = {
     {
       heading: "社群回報號碼表",
       body: [
-        "為了比對可疑電話，本站從「Cofacts 真的假的」的開放資料（CC BY-SA 4.0）整理出一份號碼表：只收被 Cofacts 社群查核為「含有不實訊息」的回報中出現過的號碼，只存號碼、出現次數、Cofacts 文章編號與日期，不存訊息內容。免付費電話（0800／0809）不收。",
+        "為了比對可疑電話，本站從「Cofacts 真的假的」的開放資料（CC BY-SA 4.0）整理出一份號碼表：只收被 Cofacts 社群查核為「含有不實訊息」的回報中，看起來是詐騙方聯絡電話或發訊號碼的手機與國外號碼；市話、免付費電話，以及出現在收件人、被告人、借款人等欄位（多半是受害者本人）的號碼都不收。只存號碼、出現次數、Cofacts 文章編號與日期，不存訊息內容。",
         `出現在表中只代表這個號碼曾出現在被查核為不實的訊息裡，不代表號碼所有人是詐騙集團。如果你的號碼被列入而你認為有誤，請來信 ${CONTACT} 並說明號碼，我們確認後會停止顯示。`,
       ],
     },
