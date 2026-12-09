@@ -172,8 +172,11 @@ function FullReport({ report }: { report: Report }) {
                 {/* 只顯示網域文字，不做成可點的連結，避免誤點 */}
                 <p className="break-all font-mono text-sm">{u.host}</p>
                 <p className={`text-sm font-semibold ${u.blacklisted ? "text-[#b42318]" : "text-[#067647]"}`}>
-                  {u.blacklisted ? `⛔ ${t.report.urlBlacklisted}` : `✓ ${t.report.urlClean}`}
+                  {u.blacklisted
+                    ? `⛔ ${t.report.urlBlacklisted((u.blacklistSources ?? ["165"]).map((s) => t.report.blacklistSource[s]).join("與"))}`
+                    : `✓ ${t.report.urlClean}`}
                 </p>
+                {u.blacklistNote && <p className="text-xs text-muted">{t.report.blacklistNote(u.blacklistNote)}</p>}
                 {u.flags.length > 0 && (
                   <ul className="flex flex-wrap gap-2 pt-1">
                     {u.flags.map((f) => (

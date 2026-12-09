@@ -6,12 +6,16 @@ export interface UrlCheck {
   url: string;
   host: string;
   registrable: string;
-  blacklisted: boolean; // 命中 165 涉詐網站清單
+  blacklisted: boolean; // 命中政府涉詐網站清單（165 或數位發展部）
   blacklistMatch?: string;
+  blacklistSources?: BlacklistSource[];
+  blacklistNote?: string; // 數位發展部清單的偽冒對象說明（例：疑似假冒藍新科技）
   flags: UrlFlag[];
   domainAgeDays?: number; // RDAP 註冊天數，查不到為 undefined
   officialBrand?: string; // 網址在該品牌／機關的官方網域上（例：中華電信）
 }
+
+export type BlacklistSource = "165" | "moda";
 
 export type UrlFlag =
   | "impersonation" // 網址含官方字眼但不是官方網域

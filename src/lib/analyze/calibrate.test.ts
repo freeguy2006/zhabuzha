@@ -55,6 +55,16 @@ describe("calibrate", () => {
     expect(r.adjustments[0]).toContain("165");
   });
 
+  it("命中數位發展部清單：至少 95 分，校正說明寫出清單名稱", () => {
+    const r = calibrate(base, {
+      message: "請到 newebpay55.democrat 付款",
+      urlChecks: [url({ host: "newebpay55.democrat", blacklisted: true, blacklistSources: ["moda"] })],
+    });
+    expect(r.score).toBeGreaterThanOrEqual(95);
+    expect(r.adjustments[0]).toContain("數位發展部");
+    expect(r.adjustments[0]).not.toContain("165");
+  });
+
   it("冒名網址：至少 85 分", () => {
     const r = calibrate(base, {
       message: "監理站通知 mvdis.pstdcon.top",

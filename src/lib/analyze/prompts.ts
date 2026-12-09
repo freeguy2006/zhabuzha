@@ -63,7 +63,7 @@ ${input.message}
 【特徵抽取結果】
 ${JSON.stringify(input.features)}
 
-【網址查證結果】（blacklisted=在 165 涉詐網站清單；officialBrand=已核對屬於該品牌或機關的官方網域；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=第三方縮網址、new_domain=註冊不到 30 天）
+【網址查證結果】（blacklisted=在政府涉詐網站清單（165 或數位發展部）；officialBrand=已核對屬於該品牌或機關的官方網域；flags：impersonation=冒用官方名稱、suspicious_tld=高風險網域後綴、shortener=第三方縮網址、new_domain=註冊不到 30 天）
 ${JSON.stringify(input.urlChecks)}
 
 【相近的 165 案例與手法說明】

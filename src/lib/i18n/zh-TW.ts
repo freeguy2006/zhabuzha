@@ -21,9 +21,9 @@ export const zhTW = {
     canCheck: ["簡訊、LINE、Email、社群私訊的文字", "上述訊息的截圖", "可疑的網址"],
     howTitle: "怎麼判斷的",
     how: [
-      "比對內政部 165 公布的涉詐網站清單，並檢查網址是否冒用官方名稱、是否剛註冊。",
+      "比對 165 與數位發展部公布的涉詐網站清單，並檢查網址是否冒用官方名稱、是否剛註冊。",
       "AI 分析訊息的身分、要求與語氣，並比對 165 闢謠與常見詐騙手法。",
-      "最後用固定規則校正分數：例如命中 165 清單一定列為高風險。",
+      "最後用固定規則校正分數：例如命中涉詐網站清單一定列為高風險。",
     ],
   },
   disclaimer: {
@@ -78,8 +78,10 @@ export const zhTW = {
     showMessage: "顯示原訊息",
     hideMessage: "收起原訊息",
     urls: "網址查證",
-    urlBlacklisted: "在 165 涉詐網站清單中",
-    urlClean: "不在 165 涉詐網站清單",
+    urlBlacklisted: (lists: string) => `在${lists}中`,
+    urlClean: "不在 165 與數位發展部的涉詐網站清單",
+    blacklistSource: { "165": "警政署 165 涉詐網站清單", moda: "數位發展部詐騙網域清單" },
+    blacklistNote: (note: string) => `清單說明：${note}`,
     flags: {
       impersonation: "疑似冒用官方或品牌名稱",
       suspicious_tld: "高風險網域後綴",

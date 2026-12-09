@@ -1,27 +1,31 @@
 import "server-only";
 import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
-import type { UrlCheck } from "@/lib/types";
+import type { BlacklistSource, UrlCheck } from "@/lib/types";
 import { domainCandidates, extractUrls } from "./parse";
 import { officialBrand, urlFlags } from "./rules";
 
-// 只查 165 黑名單與 RDAP 註冊資料；絕不連線到可疑網址本身
+// 只查政府涉詐網域清單（165、數位發展部）與 RDAP 註冊資料；絕不連線到可疑網址本身
 export async function checkUrls(text: string): Promise<UrlCheck[]> {
   const parsed = extractUrls(text, 6);
   if (parsed.length === 0) return [];
 
   const allCandidates = [...new Set(parsed.flatMap((p) => (p.isIp ? [] : domainCandidates(p.host))))];
-  const hits = new Set<string>();
+  const hits = new Map<string, { sources: BlacklistSource[]; note?: string }>();
   if (allCandidates.length > 0) {
-    const { data, error } = await db().from("scam_domains").select("domain").in("domain", allCandidates);
+    const { data, error } = await db().from("scam_domains").select("domain, sources, note").in("domain", allCandidates);
     if (error) throw new Error(`黑名單查詢失敗：${error.message}`);
-    for (const r of data ?? []) hits.add(r.domain as string);
+    for (const r of data ?? []) {
+      const sources = ((r.sources as string[] | null) ?? ["165"]).filter((s): s is BlacklistSource => s === "165" || s === "moda");
+      hits.set(r.domain as string, { sources, note: (r.note as string | null) ?? undefined });
+    }
   }
 
   const ages = await Promise.all(parsed.map((p) => (p.isIp ? undefined : domainAgeDays(p.registrable))));
 
   return parsed.map((p, i) => {
     const match = p.isIp ? undefined : domainCandidates(p.host).find((c) => hits.has(c));
+    const hit = match ? hits.get(match) : undefined;
     const flags = urlFlags(p);
     const age = ages[i];
     if (age !== undefined && age < 30) flags.push("new_domain");
@@ -31,6 +35,8 @@ export async function checkUrls(text: string): Promise<UrlCheck[]> {
       registrable: p.registrable,
       blacklisted: Boolean(match),
       blacklistMatch: match,
+      blacklistSources: hit?.sources,
+      blacklistNote: hit?.note,
       flags,
       domainAgeDays: age,
       officialBrand: officialBrand(p) ?? undefined,

@@ -1,5 +1,5 @@
 // 規則校正：在 AI 判讀之後執行，且優先於 AI（純函式，有單元測試）
-import type { Reason, RiskLevel, UrlCheck } from "@/lib/types";
+import type { BlacklistSource, Reason, RiskLevel, UrlCheck } from "@/lib/types";
 import type { JudgeOutput } from "./schemas";
 
 export interface Calibrated {
@@ -45,6 +45,11 @@ export function levelFromScore(score: number): Exclude<RiskLevel, "unknown"> {
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+
+const SOURCE_NAME: Record<BlacklistSource, string> = {
+  "165": "警政署 165 涉詐網站清單",
+  moda: "數位發展部詐騙網域清單",
+};
 
 // 這些要求就算連結是官方的也要警覺（例如官方連結當幌子，再叫你加 LINE、打電話、匯款）。
 // 「繳費」不在其中：網址全是官方網域時，繳費發生在官方網站或超商，風險在網站本身；
@@ -96,7 +101,8 @@ export function calibrate(
   if (blacklisted.length > 0) {
     unknown = false;
     if (score < 95) score = 95;
-    adjustments.push(`網址 ${blacklisted.map((u) => u.host).join("、")} 在 165 涉詐網站清單中`);
+    const lists = [...new Set(blacklisted.flatMap((u): BlacklistSource[] => u.blacklistSources ?? ["165"]))].map((s) => SOURCE_NAME[s]);
+    adjustments.push(`網址 ${blacklisted.map((u) => u.host).join("、")} 在${lists.join("與")}中`);
   }
 
   const impersonating = ctx.urlChecks.filter((u) => u.flags.includes("impersonation"));
