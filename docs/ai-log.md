@@ -8,4 +8,4 @@
 | 2026-12-09 | T03 | 建 GitHub 公開 repo（MIT）、Next.js 骨架、專案規則 | Next.js 16 骨架、CLAUDE.md、README、LICENSE、.env.example、首頁占位 | 待驗收 |
 | 2026-12-09 | T04 | 建 Supabase 專案與資料表（RLS） | migration：scam_domains、kb_documents/kb_chunks（pgvector 768）、rate_limits、usage_stats；全部開 RLS、收回公開角色權限 | 待驗收 |
 | 2026-12-09 | T05 | 匯入 165 涉詐網址並每日更新 | 資料庫內 http 下載 CSV、正規化（去 www、小寫）、去重；pg_cron 每日 03:30；首次匯入 105,882 個網域 | 待驗收 |
-| 2026-12-09 | T06 | RAG 知識庫 | 18 張詐騙手法知識卡（AI 依公開資料改寫，見 data/kb/cards.json 註明）＋ 89 篇 165 闢謠文章；匯入腳本 scripts/ingest-kb.mjs（gemini-embedding-2，768 維） | 待驗收 |
+| 2026-12-09 | T06 | RAG 知識庫 | 18 張詐騙手法知識卡（AI 依公開資料改寫，見 data/kb/cards.json 註明）＋ 89 篇 165 闢謠文章；匯入腳本 scripts/ingest-kb.mjs（gemini-embedding-2，768 維） | 已匯入 125 塊；冒煙測試 4 題第一名皆正確（相似度 0.81–0.85） |
