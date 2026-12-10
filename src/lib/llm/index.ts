@@ -8,15 +8,11 @@ import { maskPII } from "@/lib/privacy/pii";
 
 export type Provider = "gemini";
 
-export class LlmUnavailableError extends Error {
-  override name = "LlmUnavailableError";
-}
+export { LlmInvalidOutputError, LlmUnavailableError, llmConfigErrorStatus } from "./errors";
+import { LlmInvalidOutputError, LlmUnavailableError } from "./errors";
+
 // 逾時或連線失敗（呼叫端仍當作 LlmUnavailableError 處理）
 class LlmTimeoutError extends LlmUnavailableError {}
-// Gemini 回了不符合 schema 的內容：呼叫端改回「無法判斷」，不可硬猜
-export class LlmInvalidOutputError extends Error {
-  override name = "LlmInvalidOutputError";
-}
 
 type TextModel = keyof Pick<typeof models, "extract" | "judge" | "chat">;
 

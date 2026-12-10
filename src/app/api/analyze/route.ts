@@ -6,7 +6,7 @@ import { chatContextOf } from "@/lib/chat-context";
 import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
 import { t } from "@/lib/i18n/zh-TW";
-import { LlmUnavailableError } from "@/lib/llm";
+import { LlmUnavailableError, llmConfigErrorStatus } from "@/lib/llm";
 import { saveReport } from "@/lib/report/save";
 import { signChatToken } from "@/lib/security/chat-token";
 import { chatTokenKey, clientIp, hashIp, hashUser, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
@@ -96,8 +96,14 @@ export async function POST(request: Request) {
         });
       } catch (e) {
         if (e instanceof ImageUnavailableError) fail("image_unavailable", "image");
-        else if (e instanceof LlmUnavailableError) fail("ai_unavailable");
-        else {
+        else if (e instanceof LlmUnavailableError) {
+          const status = llmConfigErrorStatus(e);
+          if (status) {
+            console.error("analyze failed: Gemini config error HTTP", status);
+            Sentry.captureException(new Error(`Gemini config error HTTP ${status}`));
+          }
+          fail("ai_unavailable");
+        } else {
           // 不記錄訊息內容，只記錯誤類型
           const status = e instanceof Error ? (e.message.match(/^Gemini HTTP \d+/)?.[0] ?? "") : "";
           const name = e instanceof Error ? e.name : "unknown";

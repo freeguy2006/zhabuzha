@@ -4,7 +4,7 @@ import { CHAT_SYSTEM, wrapMessage } from "@/lib/analyze/prompts";
 import { limits } from "@/lib/config";
 import { t } from "@/lib/i18n/zh-TW";
 import { createHash } from "node:crypto";
-import { callText, LlmUnavailableError } from "@/lib/llm";
+import { callText, LlmUnavailableError, llmConfigErrorStatus } from "@/lib/llm";
 import { verifyChatToken } from "@/lib/security/chat-token";
 import { chatTokenKey, clientIp, hashIp, hashUser, takeRateLimit } from "@/lib/security/guard";
 import { currentUserId } from "@/lib/supabase/server";
@@ -65,6 +65,11 @@ ${wrapMessage(context.message)}`;
     return Response.json({ answer: text.trim(), remaining: Math.max(0, limits.chatPerReport - perReport.count) });
   } catch (e) {
     if (e instanceof LlmUnavailableError) {
+      const status = llmConfigErrorStatus(e);
+      if (status) {
+        console.error("chat failed: Gemini config error HTTP", status);
+        Sentry.captureException(new Error(`Gemini config error HTTP ${status}`));
+      }
       return Response.json({ error: t.server.chatBusy }, { status: 503 });
     }
     const name = e instanceof Error ? e.name : "unknown";
