@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { t } from "@/lib/i18n/zh-TW";
 import { phoneLookupUrl } from "@/lib/phone/lookup";
@@ -63,6 +64,16 @@ function ActionButtons({ report, elder }: { report: Report; elder: boolean }) {
   );
 }
 
+function SavedNote({ report }: { report: Report }) {
+  if (!report.saved) return null;
+  return (
+    <p className="text-sm text-muted">
+      {t.account.savedNote}{" "}
+      <Link href="/history" className="font-semibold text-brand underline underline-offset-4">{t.nav.history}</Link>
+    </p>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-3">
@@ -97,6 +108,7 @@ function ElderReport({ report, onFull }: { report: Report; onFull: () => void })
         </section>
       )}
       <ActionButtons report={report} elder />
+      <SavedNote report={report} />
       <button type="button" onClick={onFull} className="w-full rounded-xl py-3 text-lg font-semibold text-brand underline underline-offset-4">
         {t.report.fullReport}
       </button>
@@ -135,6 +147,7 @@ function FullReport({ report }: { report: Report }) {
       </div>
 
       <ActionButtons report={report} elder={false} />
+      <SavedNote report={report} />
 
       {report.reasons.length > 0 && (
         <Section title={t.report.reasons}>

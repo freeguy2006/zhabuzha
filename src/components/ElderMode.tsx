@@ -39,12 +39,16 @@ export function ElderToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={elder}
-      className="flex items-center gap-1.5 rounded-full border border-brand/30 bg-white px-4 py-2 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-brand/30 bg-white px-3 py-2 text-sm font-semibold text-brand shadow-sm transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <span aria-hidden className={`relative inline-block h-5 w-9 rounded-full transition ${elder ? "bg-brand" : "bg-brand/25"}`}>
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${elder ? "left-[18px]" : "left-0.5"}`} />
       </span>
-      {elder ? t.nav.elderOn : t.nav.elderOff}
+      <span>
+        {t.nav.elder}
+        {/* 窄螢幕只顯示「長輩模式」，開關狀態看開關本身（aria-pressed 也會告訴螢幕報讀器） */}
+        <span className="max-[399px]:hidden">{elder ? t.nav.elderOnSuffix : t.nav.elderOffSuffix}</span>
+      </span>
     </button>
   );
 }

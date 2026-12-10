@@ -75,6 +75,7 @@ export interface Report {
   provider: "gemini";
   adjustments: string[]; // 規則校正紀錄（給使用者看「為什麼分數被調高」）
   chatToken?: string; // 追問憑證（/api/analyze 簽發），只在瀏覽器記憶體帶回 /api/chat，不落地
+  saved?: boolean; // 已存進登入者的「我的紀錄」
 }
 
 export type AnalyzeEvent =

@@ -15,6 +15,11 @@ export function hashIp(ip: string): string {
   return createHmac("sha256", env.ipSalt()).update(rateLimitSubject(ip)).digest("base64url").slice(0, 32);
 }
 
+// 登入者的每日次數以帳號計（同樣加鹽 HMAC，rate_limits 裡看不到帳號 id）
+export function hashUser(userId: string): string {
+  return `u:${createHmac("sha256", env.ipSalt()).update(`user:${userId}`).digest("base64url").slice(0, 30)}`;
+}
+
 // 追問憑證的簽章金鑰：由 IP_HASH_SALT 衍生，不另設環境變數
 export function chatTokenKey(): Buffer {
   return createHmac("sha256", env.ipSalt()).update("zbz-chat-token-v1").digest();

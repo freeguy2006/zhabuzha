@@ -11,6 +11,7 @@ export const env = {
   geminiKey: () => required("GEMINI_API_KEY"),
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL"),
   supabaseSecret: () => required("SUPABASE_SECRET_KEY"),
+  supabasePublishable: () => required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"),
   ipSalt: () => required("IP_HASH_SALT"),
   // 本機開發未設定時使用 Cloudflare 官方「永遠通過」測試金鑰；正式環境缺金鑰一律失敗（fail closed）
   turnstileSecret: () => {
@@ -33,6 +34,8 @@ export const models = {
 export const limits = {
   analyzePerDay: 10, // 訪客每 IP 每天判讀次數
   chatPerDay: 30, // 訪客每 IP 每天追問總數
+  analyzePerDayUser: 20, // 登入者每天判讀次數（使用者 12/11 決定）
+  chatPerDayUser: 60, // 登入者每天追問總數
   chatPerReport: 5, // 每份報告追問題數
   textMaxChars: 4000,
   imageMaxBytes: 3_000_000, // base64 解碼後

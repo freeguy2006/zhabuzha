@@ -6,7 +6,8 @@ import { t } from "@/lib/i18n/zh-TW";
 import { createHash } from "node:crypto";
 import { callText, LlmUnavailableError } from "@/lib/llm";
 import { verifyChatToken } from "@/lib/security/chat-token";
-import { chatTokenKey, clientIp, hashIp, takeRateLimit } from "@/lib/security/guard";
+import { chatTokenKey, clientIp, hashIp, hashUser, takeRateLimit } from "@/lib/security/guard";
+import { currentUserId } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
@@ -28,6 +29,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const userId = await currentUserId();
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: t.server.chatBadRequest }, { status: 400 });
   const { token, context, history, question } = parsed.data;
@@ -41,7 +43,9 @@ export async function POST(request: Request) {
   if (!perReport.allowed) {
     return Response.json({ error: t.server.chatPerReport(limits.chatPerReport) }, { status: 429 });
   }
-  const rl = await takeRateLimit("chat", hashIp(clientIp(request.headers)), limits.chatPerDay);
+  const rl = userId
+    ? await takeRateLimit("chat", hashUser(userId), limits.chatPerDayUser)
+    : await takeRateLimit("chat", hashIp(clientIp(request.headers)), limits.chatPerDay);
   if (!rl.allowed) {
     return Response.json({ error: t.server.chatDaily }, { status: 429 });
   }

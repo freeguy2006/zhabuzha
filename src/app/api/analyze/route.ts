@@ -7,8 +7,10 @@ import { limits } from "@/lib/config";
 import { db } from "@/lib/db";
 import { t } from "@/lib/i18n/zh-TW";
 import { LlmUnavailableError } from "@/lib/llm";
+import { saveReport } from "@/lib/report/save";
 import { signChatToken } from "@/lib/security/chat-token";
-import { chatTokenKey, clientIp, hashIp, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
+import { chatTokenKey, clientIp, hashIp, hashUser, takeRateLimit, verifyTurnstile } from "@/lib/security/guard";
+import { currentUserId } from "@/lib/supabase/server";
 import type { AnalyzeEvent, ErrorCode } from "@/lib/types";
 
 export const maxDuration = 60;
@@ -27,7 +29,7 @@ const bodySchema = z
 const MESSAGES: Record<ErrorCode, string> = {
   invalid_input: t.server.invalid_input,
   turnstile_failed: t.server.turnstile_failed,
-  rate_limited: t.server.rate_limited(limits.analyzePerDay),
+  rate_limited: t.server.rate_limited(limits.analyzePerDay) + t.server.rateLimitedLoginHint(limits.analyzePerDayUser),
   image_unavailable: t.server.image_unavailable,
   ai_unavailable: t.server.ai_unavailable,
   internal: t.server.internal,
@@ -41,6 +43,8 @@ function recordStats(row: Record<string, unknown>) {
 
 export async function POST(request: Request) {
   const started = Date.now();
+  // 登入狀態要在回應開始串流前讀（過期時會換新 cookie，必須趕在回應標頭送出前）
+  const userId = await currentUserId();
   const json = await request.json().catch(() => null);
   const parsed = bodySchema.safeParse(json);
   const encoder = new TextEncoder();
@@ -49,7 +53,9 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (e: AnalyzeEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(e)}\n`));
       const fail = (code: ErrorCode, inputKind = "text") => {
-        send({ type: "error", code, message: MESSAGES[code] });
+        const message =
+          code === "rate_limited" && userId ? t.server.rate_limited(limits.analyzePerDayUser) : MESSAGES[code];
+        send({ type: "error", code, message });
         recordStats({
           input_kind: inputKind,
           outcome: code === "rate_limited" ? "rate_limited" : code === "invalid_input" ? "invalid" : "error",
@@ -68,13 +74,17 @@ export async function POST(request: Request) {
         send({ type: "progress", step: "verify" });
         const ip = clientIp(request.headers);
         if (!(await verifyTurnstile(turnstileToken, ip))) return fail("turnstile_failed", kind);
-        const rl = await takeRateLimit("analyze", hashIp(ip), limits.analyzePerDay);
+        const rl = userId
+          ? await takeRateLimit("analyze", hashUser(userId), limits.analyzePerDayUser)
+          : await takeRateLimit("analyze", hashIp(ip), limits.analyzePerDay);
         if (!rl.allowed) return fail("rate_limited", kind);
 
         const { report, inputKind } = await analyze({ text, imageDataUrl: image }, (step) =>
           send({ type: "progress", step }),
         );
-        send({ type: "result", report: { ...report, chatToken: signChatToken(chatTokenKey(), chatContextOf(report)) } });
+        const saved = userId ? await saveReport(userId, report, inputKind) : false;
+        const chatToken = signChatToken(chatTokenKey(), chatContextOf(report));
+        send({ type: "result", report: { ...report, chatToken, saved } });
         recordStats({
           input_kind: inputKind,
           outcome: "ok",
