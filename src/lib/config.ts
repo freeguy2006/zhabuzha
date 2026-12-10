@@ -2,7 +2,8 @@ import "server-only";
 
 // 伺服器端設定集中處：金鑰只從這裡讀，缺少時給明確錯誤
 function required(name: string): string {
-  const v = process.env[name];
+  // 貼金鑰時常多帶空白或換行，統一去掉
+  const v = process.env[name]?.trim();
   if (!v) throw new Error(`缺少環境變數 ${name}`);
   return v;
 }
