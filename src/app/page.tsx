@@ -11,7 +11,7 @@ export default function Home() {
 
       <Checker />
 
-      {/* 說明完全收成一欄，點了才展開（長輩使用回饋：首頁字太多） */}
+      {/* 說明完全收成一欄，點了才展開（讓長輩也用得順手：首頁字不要太多） */}
       <details className="group rounded-2xl bg-white/70 p-5">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-bold text-brand [&::-webkit-details-marker]:hidden">
           {t.home.moreInfo}

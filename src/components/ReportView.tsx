@@ -87,7 +87,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-// 簡單版：所有人預設看到（產品以長輩為主）。長輩模式只負責放大字與高對比，這裡用 elder: 讓長輩模式的字級和原本一樣
+// 簡單版：所有人預設看到（不是只給長輩用，但要讓長輩也用得順手）。長輩模式只負責放大字與高對比，這裡用 elder: 讓長輩模式的字級和原本一樣
 function SimpleReport({ report, onFull }: { report: Report; onFull: () => void }) {
   const style = LEVEL_STYLE[report.level];
   const levelText = t.levels[report.level];
