@@ -48,9 +48,9 @@ export function FollowUp({ report }: { report: Report }) {
 
   return (
     <section className="space-y-4 rounded-2xl border border-brand/15 bg-white p-5 shadow-sm">
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-lg font-bold text-brand">{t.chat.title}</h3>
-        <p className="text-sm text-muted">{remaining > 0 ? t.chat.remaining(remaining) : t.chat.limit}</p>
+        <p className="whitespace-nowrap text-sm text-muted">{remaining > 0 ? t.chat.remaining(remaining) : t.chat.limit}</p>
       </div>
 
       {history.length > 0 && (

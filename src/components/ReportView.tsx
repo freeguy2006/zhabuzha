@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { t } from "@/lib/i18n/zh-TW";
 import { phoneLookupUrl } from "@/lib/phone/lookup";
 import type { Report, RiskLevel } from "@/lib/types";
-import { useElder } from "./ElderMode";
 import { HighlightedMessage } from "./HighlightedMessage";
 import { RiskGauge } from "./RiskGauge";
 import { useSpeech } from "./useSpeech";
@@ -22,15 +21,20 @@ function shareUrl(report: Report) {
   return `https://line.me/R/share?text=${encodeURIComponent(text)}`;
 }
 
-function speechText(report: Report, elder: boolean) {
+// 簡單版的「現在請這樣做」：AI 沒給長輩版三件事時，改用一般建議的前三項，避免空白
+function simpleActions(report: Report) {
+  return report.elderActions.length > 0 ? report.elderActions : report.advice.slice(0, 3);
+}
+
+function speechText(report: Report, simple: boolean) {
   const level = t.levels[report.level].label;
-  if (elder) return `${level}。${report.elderSummary}。${report.elderActions.join("。")}。`;
+  if (simple) return `${level}。${report.elderSummary || report.verdict}。${simpleActions(report).join("。")}。`;
   return `${level}，${report.score}${t.report.scoreUnit}。${report.verdict}。${t.report.advice}：${report.advice.join("。")}。`;
 }
 
-function ActionButtons({ report, elder }: { report: Report; elder: boolean }) {
+function ActionButtons({ report, simple }: { report: Report; simple: boolean }) {
   const { supported, speaking, speak, stop } = useSpeech();
-  const big = elder ? "py-4 text-lg" : "py-3";
+  const big = simple ? "py-4 text-lg" : "py-3";
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <a
@@ -52,7 +56,7 @@ function ActionButtons({ report, elder }: { report: Report; elder: boolean }) {
       {supported && (
         <button
           type="button"
-          onClick={() => (speaking ? stop() : speak(speechText(report, elder)))}
+          onClick={() => (speaking ? stop() : speak(speechText(report, simple)))}
           aria-pressed={speaking}
           className={`flex items-center justify-center gap-2 rounded-xl border-2 border-brand bg-white px-4 font-semibold text-brand transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand ${big}`}
         >
@@ -83,23 +87,27 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function ElderReport({ report, onFull }: { report: Report; onFull: () => void }) {
+// 簡單版：所有人預設看到（產品以長輩為主）。長輩模式只負責放大字與高對比，這裡用 elder: 讓長輩模式的字級和原本一樣
+function SimpleReport({ report, onFull }: { report: Report; onFull: () => void }) {
   const style = LEVEL_STYLE[report.level];
+  const levelText = t.levels[report.level];
+  const actions = simpleActions(report);
   return (
     <div className="space-y-6">
-      <div className={`space-y-4 rounded-2xl border-2 p-6 text-center ${style.panel}`}>
-        <p className={`inline-block rounded-full px-6 py-2 text-3xl font-bold ${style.badge}`}>
+      <div className={`space-y-3 rounded-2xl border-2 p-6 text-center ${style.panel}`}>
+        <p className={`inline-block rounded-full px-6 py-2 text-2xl font-bold elder:text-3xl ${style.badge}`}>
           <span aria-hidden className="mr-2">{style.icon}</span>
-          {t.levels[report.level].label}
+          {levelText.label}
         </p>
-        <p className="text-2xl font-bold leading-snug">{report.elderSummary || report.verdict}</p>
+        <p className="text-muted">{levelText.hint}</p>
+        <p className="text-xl font-bold leading-snug elder:text-2xl">{report.elderSummary || report.verdict}</p>
       </div>
-      {report.elderActions.length > 0 && (
+      {actions.length > 0 && (
         <section className="space-y-3">
-          <h3 className="text-2xl font-bold text-brand">{t.report.elderActions}</h3>
+          <h3 className="text-xl font-bold text-brand elder:text-2xl">{t.report.elderActions}</h3>
           <ol className="space-y-3">
-            {report.elderActions.map((a, i) => (
-              <li key={i} className="flex items-center gap-4 rounded-xl border-2 border-brand/20 bg-white p-4 text-xl font-semibold">
+            {actions.map((a, i) => (
+              <li key={i} className="flex items-center gap-4 rounded-xl border-2 border-brand/20 bg-white p-4 text-lg font-semibold elder:text-xl">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-lg text-white">{i + 1}</span>
                 {a}
               </li>
@@ -107,10 +115,19 @@ function ElderReport({ report, onFull }: { report: Report; onFull: () => void })
           </ol>
         </section>
       )}
-      <ActionButtons report={report} elder />
+      <ActionButtons report={report} simple />
       <SavedNote report={report} />
-      <button type="button" onClick={onFull} className="w-full rounded-xl py-3 text-lg font-semibold text-brand underline underline-offset-4">
+      <p className="rounded-xl bg-brand-soft p-4 text-sm leading-relaxed text-brand">{t.report.feedbackNote}</p>
+      <button
+        type="button"
+        onClick={onFull}
+        aria-expanded={false}
+        className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-brand/30 bg-white py-3 text-lg font-semibold text-brand transition hover:bg-brand-soft"
+      >
         {t.report.fullReport}
+        <svg viewBox="0 0 24 24" aria-hidden className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
     </div>
   );
@@ -146,7 +163,7 @@ function FullReport({ report }: { report: Report }) {
         </div>
       </div>
 
-      <ActionButtons report={report} elder={false} />
+      <ActionButtons report={report} simple={false} />
       <SavedNote report={report} />
 
       {report.reasons.length > 0 && (
@@ -326,17 +343,25 @@ function FullReport({ report }: { report: Report }) {
 }
 
 export function ReportView({ report }: { report: Report }) {
-  const { elder } = useElder();
-  const [forceFull, setForceFull] = useState(false);
-  if (elder && !forceFull) return <ElderReport report={report} onFull={() => setForceFull(true)} />;
+  const [full, setFull] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  // 切換簡單版／詳細版後回到報告開頭，免得停在頁面中間找不到
+  const show = (v: boolean) => {
+    setFull(v);
+    requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   return (
-    <div className="space-y-4">
-      {elder && (
-        <button type="button" onClick={() => setForceFull(false)} className="text-lg font-semibold text-brand underline underline-offset-4">
-          ← {t.report.simpleReport}
-        </button>
+    <div ref={top} className="scroll-mt-4">
+      {full ? (
+        <div className="space-y-4">
+          <button type="button" onClick={() => show(false)} className="text-lg font-semibold text-brand underline underline-offset-4">
+            ← {t.report.simpleReport}
+          </button>
+          <FullReport report={report} />
+        </div>
+      ) : (
+        <SimpleReport report={report} onFull={() => show(true)} />
       )}
-      <FullReport report={report} />
     </div>
   );
 }

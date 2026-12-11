@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { t } from "@/lib/i18n/zh-TW";
 
-// 長輩模式：大字高對比＋簡化報告。偏好存在瀏覽器 localStorage，不送伺服器。
+// 長輩模式：大字高對比（報告所有人預設就是簡單版）。偏好存在瀏覽器 localStorage，不送伺服器。
 // 狀態以 <html class="elder"> 為準：layout 的小段 script 在第一次繪製前套用，這裡負責讀取與切換。
 const KEY = "zbz-elder";
 const listeners = new Set<() => void>();

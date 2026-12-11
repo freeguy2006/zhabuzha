@@ -11,6 +11,7 @@ import { Turnstile, type TurnstileHandle } from "./Turnstile";
 
 const TEXT_MAX = 4000;
 const IMAGE_MAX = 3_000_000;
+const COUNT_FROM = TEXT_MAX - 500; // 快超過字數時才顯示字數
 const ACCEPT = ["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"];
 
 type Phase =
@@ -25,6 +26,8 @@ export function Checker() {
   const [inputError, setInputError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [sharedNote, setSharedNote] = useState(false);
+  const [pasteHint, setPasteHint] = useState<string | null>(null);
+  const textArea = useRef<HTMLTextAreaElement>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const turnstile = useRef<TurnstileHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -41,6 +44,37 @@ export function Checker() {
       setInputError(t.input.imageError);
     }
   }, []);
+
+  // 「貼上訊息」大按鈕：讀剪貼簿裡的截圖或文字；瀏覽器不允許時，提示長按輸入框貼上
+  async function pasteFromClipboard() {
+    setInputError(null);
+    setPasteHint(null);
+    const blocked = () => {
+      setPasteHint(t.input.pasteBlocked);
+      textArea.current?.focus();
+    };
+    const clip = navigator.clipboard;
+    try {
+      if (clip?.read) {
+        for (const item of await clip.read()) {
+          const imageType = item.types.find((ty) => ty.startsWith("image/"));
+          if (imageType) return addImage(await item.getType(imageType));
+          if (item.types.includes("text/plain")) {
+            const s = await (await item.getType("text/plain")).text();
+            if (s.trim()) return setText(s.slice(0, TEXT_MAX));
+          }
+        }
+        return setPasteHint(t.input.pasteEmpty);
+      }
+      if (clip?.readText) {
+        const s = await clip.readText();
+        return s.trim() ? setText(s.slice(0, TEXT_MAX)) : setPasteHint(t.input.pasteEmpty);
+      }
+      blocked();
+    } catch {
+      blocked();
+    }
+  }
 
   // 從手機分享選單進來（?shared=1）：帶入暫存在本機的內容，不自動送出
   useEffect(() => {
@@ -122,6 +156,7 @@ export function Checker() {
     setText("");
     setImage(null);
     setSharedNote(false);
+    setPasteHint(null);
     setPhase({ kind: "idle" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -137,9 +172,41 @@ export function Checker() {
           submit();
         }}
       >
-        <label htmlFor="message" className="block text-lg font-bold text-brand">
+        <label htmlFor="message" className="sr-only">
           {t.input.label}
         </label>
+        <div className="grid grid-cols-2 gap-3 elder:grid-cols-1">
+          <button
+            type="button"
+            disabled={running}
+            onClick={pasteFromClipboard}
+            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-3 py-4 text-lg font-bold text-brand shadow-sm transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="6" y="4" width="12" height="17" rx="2" />
+              <path d="M9 4.5V3h6v1.5M9 10h6M9 14h6" />
+            </svg>
+            {t.input.paste}
+          </button>
+          <button
+            type="button"
+            disabled={running}
+            onClick={() => fileInput.current?.click()}
+            className="flex items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-3 py-4 text-lg font-bold text-brand shadow-sm transition hover:bg-brand-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="9" cy="10" r="2" />
+              <path d="m21 16-5-5-9 9" />
+            </svg>
+            {t.input.attach}
+          </button>
+        </div>
+        {pasteHint && (
+          <p role="status" className="rounded-xl bg-brand-soft p-3 text-brand">
+            {pasteHint}
+          </p>
+        )}
         <div
           className={`relative rounded-2xl border-2 bg-white shadow-sm transition ${
             dragging ? "border-brand bg-brand-soft" : "border-brand/20 focus-within:border-brand"
@@ -162,10 +229,14 @@ export function Checker() {
           }}
         >
           <textarea
+            ref={textArea}
             id="message"
             value={text}
             disabled={running}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setPasteHint(null);
+            }}
             onPaste={(e) => {
               const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
               if (file) {
@@ -173,10 +244,10 @@ export function Checker() {
                 addImage(file);
               }
             }}
-            rows={6}
+            rows={5}
             maxLength={TEXT_MAX}
             placeholder={t.input.placeholder}
-            className="block w-full resize-y rounded-2xl bg-transparent px-4 pt-4 pb-2 text-base leading-relaxed outline-none placeholder:text-muted/80 disabled:opacity-60"
+            className="block w-full resize-y rounded-2xl bg-transparent px-4 py-4 text-base leading-relaxed outline-none placeholder:text-muted/80 disabled:opacity-60"
           />
           {dragging && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl text-lg font-bold text-brand">
@@ -201,22 +272,6 @@ export function Checker() {
               </button>
             </div>
           )}
-          <div className="flex items-center justify-between gap-2 border-t border-brand/10 px-3 py-2">
-            <button
-              type="button"
-              disabled={running}
-              onClick={() => fileInput.current?.click()}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50"
-            >
-              <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <circle cx="9" cy="10" r="2" />
-                <path d="m21 16-5-5-9 9" />
-              </svg>
-              {t.input.attach}
-            </button>
-            <span className="text-xs text-muted tabular-nums">{t.input.charCount(text.length, TEXT_MAX)}</span>
-          </div>
           <input
             ref={fileInput}
             type="file"
@@ -230,6 +285,9 @@ export function Checker() {
           />
         </div>
 
+        {text.length >= COUNT_FROM && (
+          <p className="text-right text-sm text-muted tabular-nums">{t.input.charCount(text.length, TEXT_MAX)}</p>
+        )}
         {sharedNote && <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">{t.input.shared}</p>}
         {inputError && (
           <p role="alert" className="text-sm font-medium text-[#b42318]">
