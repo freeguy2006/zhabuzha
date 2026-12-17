@@ -4,7 +4,7 @@ import { CHAT_SYSTEM, wrapMessage } from "@/lib/analyze/prompts";
 import { limits } from "@/lib/config";
 import { t } from "@/lib/i18n/zh-TW";
 import { createHash } from "node:crypto";
-import { callText, LlmUnavailableError, llmConfigErrorStatus } from "@/lib/llm";
+import { callText, configFailures, failureSummary, LlmUnavailableError, newTrace } from "@/lib/llm";
 import { verifyChatToken } from "@/lib/security/chat-token";
 import { chatTokenKey, clientIp, hashIp, hashUser, takeRateLimit } from "@/lib/security/guard";
 import { currentUserId } from "@/lib/supabase/server";
@@ -29,6 +29,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const trace = newTrace(limits.chatBudgetMs);
   const userId = await currentUserId();
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: t.server.chatBadRequest }, { status: 400 });
@@ -61,20 +62,20 @@ ${wrapMessage(context.message)}`;
       { role: "assistant", content: "好的，我已了解這份判讀報告，請問有什麼想進一步了解的？" },
       ...history,
       { role: "user", content: question },
-    ]);
+    ], trace);
     return Response.json({ answer: text.trim(), remaining: Math.max(0, limits.chatPerReport - perReport.count) });
   } catch (e) {
     if (e instanceof LlmUnavailableError) {
-      const status = llmConfigErrorStatus(e);
-      if (status) {
-        console.error("chat failed: Gemini config error HTTP", status);
-        Sentry.captureException(new Error(`Gemini config error HTTP ${status}`));
-      }
-      return Response.json({ error: t.server.chatBusy }, { status: 503 });
+      return Response.json({ error: e.reason === "quota" ? t.server.ai_quota : t.server.chatBusy }, { status: 503 });
     }
     const name = e instanceof Error ? e.name : "unknown";
     console.error("chat failed:", name);
     Sentry.captureException(new Error(`chat failed: ${name}`));
     return Response.json({ error: t.server.internal }, { status: 500 });
+  } finally {
+    // 只有模型名稱與錯誤代碼，不含訊息內容
+    const failures = failureSummary(trace);
+    if (failures) console.warn("gemini failures:", failures);
+    for (const c of configFailures(trace)) Sentry.captureException(new Error(`Gemini config error: ${c}`));
   }
 }

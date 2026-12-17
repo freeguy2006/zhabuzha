@@ -30,6 +30,8 @@ export const models = {
   judge: "gemini-flash-lite-latest", // 最終判讀
   chat: "gemini-flash-lite-latest", // 追問
   embed: "gemini-embedding-2",
+  // 主要模型過載、逾時或額度滿時接手（額度按模型分開算）。2026-12-17 評測 39/40，與主要模型相同
+  backup: "gemini-3.1-flash-lite",
 } as const;
 
 export const limits = {
@@ -41,7 +43,9 @@ export const limits = {
   textMaxChars: 4000,
   imageMaxBytes: 3_000_000, // base64 解碼後
   ragMinSimilarity: 0.62,
-  llmTimeoutMs: 15_000, // 文字呼叫（逾時會再試一次）
-  visionTimeoutMs: 25_000, // 讀截圖（不重試）
+  llmTimeoutMs: 15_000, // 單次文字呼叫；逾時就換備用模型
+  visionTimeoutMs: 15_000, // 單次讀截圖；逾時就換備用模型
+  analyzeBudgetMs: 55_000, // 一次判讀的總時間（伺服器上限 60 秒）
+  chatBudgetMs: 27_000, // 一次追問的總時間（伺服器上限 30 秒）
   rdapTimeoutMs: 3_000,
 } as const;

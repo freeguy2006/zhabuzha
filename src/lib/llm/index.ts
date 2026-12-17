@@ -8,11 +8,10 @@ import { maskPII } from "@/lib/privacy/pii";
 
 export type Provider = "gemini";
 
-export { LlmInvalidOutputError, LlmUnavailableError, llmConfigErrorStatus } from "./errors";
-import { LlmInvalidOutputError, LlmUnavailableError } from "./errors";
-
-// 逾時或連線失敗（呼叫端仍當作 LlmUnavailableError 處理）
-class LlmTimeoutError extends LlmUnavailableError {}
+export { LlmInvalidOutputError, LlmUnavailableError } from "./errors";
+export { configFailures, failureSummary, newTrace, type LlmTrace } from "./failover";
+import { httpFailCode, LlmInvalidOutputError, LlmUnavailableError } from "./errors";
+import { withFailover, type LlmTrace } from "./failover";
 
 type TextModel = keyof Pick<typeof models, "extract" | "judge" | "chat">;
 
@@ -22,6 +21,8 @@ interface JsonCall<T extends z.ZodType> {
   user: string;
   schema: T;
   schemaName: string;
+  trace: LlmTrace;
+  reserveMs?: number; // 留給後面步驟的時間
 }
 
 type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
@@ -32,34 +33,14 @@ function jsonSchemaOf(schema: z.ZodType) {
   return out;
 }
 
-// 429 額滿、500／503 過載通常幾秒內恢復，而且失敗回應約 1 秒就回來：最多重試三次（最壞多等 7 秒，仍在 60 秒上限內）。
-// 2026-12-09 評測 40 則中有 2 則重試兩次仍 503；當時備援候選 gemini-3.1-flash-lite 也持續 503，所以不換模型、只拉長重試。
-const RETRY_DELAYS_MS = [1000, 2000, 4000];
-// 逾時（偶爾整整卡住不回應）：文字呼叫等 15 秒、逾時就立刻再試一次；讀截圖等 25 秒、不重試。
-// 判讀要兩次文字呼叫，最壞 2 ×（15＋15）＝ 60 秒，剛好在伺服器上限內。
-const TEXT = { timeoutMs: limits.llmTimeoutMs, retryOnTimeout: true };
-const VISION = { timeoutMs: limits.visionTimeoutMs, retryOnTimeout: false };
-
 type Body = { system: string; contents: { role: "user" | "model"; parts: Part[] }[]; jsonSchema?: object; temperature: number };
 
-async function gemini(model: string, body: Body, opts: { timeoutMs: number; retryOnTimeout: boolean }): Promise<string> {
-  let httpRetries = 0;
-  let timeoutRetried = false;
-  for (;;) {
-    try {
-      return await geminiOnce(model, body, opts.timeoutMs);
-    } catch (e) {
-      if (!(e instanceof LlmUnavailableError)) throw e;
-      if (e instanceof LlmTimeoutError) {
-        if (!opts.retryOnTimeout || timeoutRetried) throw e;
-        timeoutRetried = true;
-        continue;
-      }
-      if (!/HTTP (429|500|503)/.test(e.message) || httpRetries >= RETRY_DELAYS_MS.length) throw e;
-      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[httpRetries++]));
-    }
-  }
+// 主要模型失敗就換備用模型。2026-12-16 正式站遇到 Gemini 過載數分鐘，只對同一個模型重試 7 秒救不回來。
+function gemini(model: string, body: Body, trace: LlmTrace, opts: { timeoutMs: number; reserveMs?: number }): Promise<string> {
+  return withFailover([model, models.backup], trace, opts, (m, timeoutMs) => geminiOnce(m, body, timeoutMs));
 }
+
+const isTimeout = (e: unknown) => e instanceof Error && e.name === "TimeoutError";
 
 async function geminiOnce(model: string, body: Body, timeoutMs: number): Promise<string> {
   const key = env.geminiKey();
@@ -78,14 +59,19 @@ async function geminiOnce(model: string, body: Body, timeoutMs: number): Promise
       }),
       signal: AbortSignal.timeout(timeoutMs),
     });
-  } catch {
-    throw new LlmTimeoutError("Gemini 逾時或連線失敗");
+  } catch (e) {
+    throw new LlmUnavailableError(isTimeout(e) ? "timeout" : "network");
   }
-  // 錯誤本文可能夾帶送出的內容，只留狀態碼
-  if (!res.ok) throw new LlmUnavailableError(`Gemini HTTP ${res.status}`);
-  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  // 錯誤本文可能夾帶送出的內容，只轉成固定代碼
+  if (!res.ok) throw new LlmUnavailableError(httpFailCode(res.status, await res.text().catch(() => "")));
+  let data: { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  try {
+    data = await res.json();
+  } catch (e) {
+    throw new LlmUnavailableError(isTimeout(e) ? "timeout" : "network");
+  }
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
-  if (!text) throw new LlmUnavailableError("Gemini 回傳空內容");
+  if (!text) throw new LlmUnavailableError("empty");
   return text;
 }
 
@@ -114,7 +100,7 @@ export async function callJson<T extends z.ZodType>(
       contents: [{ role: "user", parts: [{ text: user }] }],
       jsonSchema,
       temperature: 0.2,
-    }, TEXT);
+    }, call.trace, { timeoutMs: limits.llmTimeoutMs, reserveMs: call.reserveMs });
     const parsed = tryParseJson(raw, call.schema);
     if (parsed.ok) return { data: parsed.data, provider: "gemini" };
   }
@@ -122,7 +108,11 @@ export async function callJson<T extends z.ZodType>(
 }
 
 // 一般文字回覆（追問用）
-export async function callText(system: string, messages: { role: "user" | "assistant"; content: string }[]) {
+export async function callText(
+  system: string,
+  messages: { role: "user" | "assistant"; content: string }[],
+  trace: LlmTrace,
+) {
   const text = await gemini(models.chat, {
     system,
     contents: messages.map((m) => ({
@@ -130,7 +120,7 @@ export async function callText(system: string, messages: { role: "user" | "assis
       parts: [{ text: maskPII(m.content) }],
     })),
     temperature: 0.3,
-  }, TEXT);
+  }, trace, { timeoutMs: limits.llmTimeoutMs });
   return { text, provider: "gemini" as Provider };
 }
 
@@ -140,7 +130,12 @@ export const ocrSchema = z.object({
   image_description: z.string(),
 });
 
-export async function readScreenshot(dataUrl: string, system: string): Promise<z.infer<typeof ocrSchema>> {
+export async function readScreenshot(
+  dataUrl: string,
+  system: string,
+  trace: LlmTrace,
+  reserveMs: number,
+): Promise<z.infer<typeof ocrSchema>> {
   const m = /^data:(image\/[a-z+.-]+);base64,(.+)$/i.exec(dataUrl);
   if (!m) throw new LlmInvalidOutputError("截圖格式不正確");
   const raw = await gemini(models.vision, {
@@ -153,7 +148,7 @@ export async function readScreenshot(dataUrl: string, system: string): Promise<z
     ],
     jsonSchema: jsonSchemaOf(ocrSchema),
     temperature: 0.1,
-  }, VISION);
+  }, trace, { timeoutMs: limits.visionTimeoutMs, reserveMs });
   const parsed = tryParseJson(raw, ocrSchema);
   if (!parsed.ok) throw new LlmInvalidOutputError("ocr 不符合 schema");
   return parsed.data;

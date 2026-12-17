@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "eval": "vitest run --config vitest.eval.config.mts"
+    "eval": "vitest run --config vitest.eval.config.mts",
+    "diagnose": "vitest run --config vitest.diagnose.config.mts live",
+    "diagnose:sim": "vitest run --config vitest.diagnose.config.mts simulate"
   },
   "dependencies": {
     "@sentry/nextjs": "11.24.0",

@@ -8,7 +8,7 @@
 ## 技術
 - Next.js 16（App Router、TypeScript、Tailwind CSS 4），部署在 Vercel。
 - Supabase：Postgres（含 pgvector）、Auth、RLS。資料表變更一律寫 migration。
-- AI：全部使用 Google Gemini 免費版（`gemini-flash-lite-latest` 讀截圖、判讀、追問；`gemini-embedding-2` 向量）。2026-12-09 使用者決定不再使用 Groq。
+- AI：全部使用 Google Gemini 免費版（`gemini-flash-lite-latest` 讀截圖、判讀、追問；`gemini-embedding-2` 向量；主要模型失敗時換 `gemini-3.1-flash-lite`）。2026-12-09 使用者決定不再使用 Groq。
 - 所有 AI 呼叫都經過 `src/lib/llm/` 的統一介面，換模型只改設定。
 - 崩潰監控用 Sentry。
 

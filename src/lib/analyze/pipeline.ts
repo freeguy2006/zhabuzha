@@ -6,7 +6,9 @@ import {
   embedQuery,
   LlmInvalidOutputError,
   LlmUnavailableError,
+  newTrace,
   readScreenshot,
+  type LlmTrace,
   type Provider,
 } from "@/lib/llm";
 import { maskPII } from "@/lib/privacy/pii";
@@ -18,6 +20,7 @@ import { calibrate } from "./calibrate";
 import { extractPrompt, judgePrompt, OCR_SYSTEM } from "./prompts";
 import { featureSchema, judgeSchema, type Features, type JudgeOutput } from "./schemas";
 
+// 讀得到 AI 但讀不出截圖內容（AI 忙碌則是 LlmUnavailableError）
 export class ImageUnavailableError extends Error {
   override name = "ImageUnavailableError";
 }
@@ -73,7 +76,10 @@ function phoneOnlyJudge(phones: PhoneCheck[]): JudgeOutput {
   };
 }
 
-// skipIfUnavailable：特徵抽取只是輔助，Gemini 過載或逾時（重試後仍失敗）時留空繼續判讀；
+// 前面的步驟要留給後面的時間：特徵抽取可省略，最終判讀不行
+const RESERVE_MS = { ocr: 25_000, extract: 22_000 };
+
+// skipIfUnavailable：特徵抽取只是輔助，主要與備用模型都失敗時留空繼續判讀；
 // 最終判讀不可省略，失敗就回報錯誤，不假裝有結果。
 async function orFallback<T>(
   p: Promise<{ data: T; provider: Provider }>,
@@ -145,13 +151,14 @@ async function similarCases(f: Features) {
 export async function analyze(
   input: AnalyzeInput,
   onStep: (step: AnalyzeStep) => void,
+  trace: LlmTrace = newTrace(limits.analyzeBudgetMs),
 ): Promise<{ report: Report; inputKind: "text" | "image" | "url" | "mixed" | "phone" }> {
   // 1. 讀截圖（Gemini；截圖無法遮蔽個資，介面上已提醒使用者先裁掉）
   let message = input.text.trim();
   if (input.imageDataUrl) {
     onStep("ocr");
     try {
-      const ocr = await readScreenshot(input.imageDataUrl, OCR_SYSTEM);
+      const ocr = await readScreenshot(input.imageDataUrl, OCR_SYSTEM, trace, RESERVE_MS.ocr);
       const parts = [
         message && `【使用者補充】\n${message}`,
         `【截圖文字】\n${ocr.transcript.trim()}`,
@@ -159,7 +166,8 @@ export async function analyze(
       ].filter(Boolean);
       message = parts.join("\n\n");
     } catch (e) {
-      if (e instanceof LlmUnavailableError || e instanceof LlmInvalidOutputError) throw new ImageUnavailableError();
+      if (e instanceof LlmInvalidOutputError) throw new ImageUnavailableError();
+      if (e instanceof LlmUnavailableError && e.reason === "empty") throw new ImageUnavailableError();
       throw e;
     }
   }
@@ -184,7 +192,7 @@ export async function analyze(
   onStep("extract");
   const ex = extractPrompt(message);
   const featuresRes = await orFallback(
-    callJson({ model: "extract", ...ex, schema: featureSchema, schemaName: "features" }),
+    callJson({ model: "extract", ...ex, schema: featureSchema, schemaName: "features", trace, reserveMs: RESERVE_MS.extract }),
     EMPTY_FEATURES,
     { skipIfUnavailable: true },
   );
@@ -213,7 +221,7 @@ export async function analyze(
     cases: cases.map((c) => ({ title: c.title, content: c.content })),
   });
   const judged = await orFallback(
-    callJson({ model: "judge", ...jp, schema: judgeSchema, schemaName: "report" }),
+    callJson({ model: "judge", ...jp, schema: judgeSchema, schemaName: "report", trace }),
     UNKNOWN_JUDGE,
   );
 

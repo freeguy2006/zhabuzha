@@ -14,6 +14,7 @@ export default defineConfig({
     },
   },
   test: {
+    setupFiles: ["scripts/eval/swap-model.ts"],
     include: ["scripts/eval/*.eval.ts"],
     env: loadEnv("development", process.cwd(), ""),
     testTimeout: 60 * 60 * 1000,

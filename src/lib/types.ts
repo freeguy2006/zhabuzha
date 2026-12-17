@@ -89,8 +89,10 @@ export type ErrorCode =
   | "invalid_input"
   | "turnstile_failed"
   | "rate_limited"
-  | "image_unavailable" // 讀截圖的 AI 服務失敗
-  | "ai_unavailable"
+  | "image_unavailable" // 讀不出截圖內容
+  | "ai_unavailable" // 主要與備用模型都忙碌或逾時
+  | "ai_quota" // 主要與備用模型今日額度都用完
+  | "ai_empty" // AI 沒有回內容（例如被安全機制擋下）
   | "internal";
 
 export interface ChatMessage {
